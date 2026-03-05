@@ -119,3 +119,15 @@ configs/*.local.yml
 backups/
 *.backup
 *.dump
+# 临时文件和截图
+dashboard*.png
+reports*.png
+clusters*.png
+items*.png
+search*.png
+test_frontend.py
+
+# 日志和输出
+logs/*.log
+output/reports/**/*.html
+output/reports/**/*.md
