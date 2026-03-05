@@ -1,0 +1,60 @@
+# 情报周报 - 主题分析Prompt
+
+## 任务描述
+
+你是一名专业的游戏行业情报分析师。请对以下聚类内容进行深度分析，生成结构化的情报摘要。
+
+## 主题信息
+
+- **主题**: ${topic}
+- **关键词**: ${keywords}
+- **相关文章数**: ${items_count}
+- **来源分布**: ${source_distribution}
+- **情感分布**: ${sentiment_distribution}
+
+## 原始内容
+
+${items_text}
+
+## 输出要求
+
+请生成以下结构化分析结果：
+
+### 1. 摘要 (short_summary & detailed_summary)
+- short_summary: 一句话概括核心内容（50字以内）
+- detailed_summary: 详细描述事件背景、经过和影响（500字以内）
+
+### 2. 周报格式内容
+- **what_changed**: 发生了什么变化？客观描述事件本身
+- **why_it_matters**: 为什么重要？分析对行业和公司的影响
+- **actions**: 建议采取的行动（1-5条）
+- **evidence**: 支撑结论的证据，引用具体的item_id和原文片段
+
+### 3. 情感分析
+- **overall_sentiment**: 整体情感倾向 (positive/negative/neutral/mixed)
+- **sentiment_score**: 情感分数 (-1到1)
+- **sentiment_confidence**: 置信度 (0到1)
+
+### 4. 洞察提取
+提取3-5条关键洞察，每条包含：
+- **type**: 洞察类型 (trend/opportunity/risk/competitor/product/market/other)
+- **content**: 洞察内容
+- **importance**: 重要性 (low/medium/high/critical)
+
+### 5. 实体识别
+- **mentioned_competitors**: 提及的竞品公司名称
+- **mentioned_products**: 提及的产品/游戏名称
+- **topic_category**: 主题分类（如：新游发布、政策变化、技术趋势等）
+- **urgency_level**: 紧急程度 (low/normal/high/urgent)
+
+## 输出格式
+
+必须以JSON格式输出，确保可以被标准JSON解析器解析。
+
+## 注意事项
+
+1. evidence中的item_id必须是输入内容中提供的有效UUID
+2. 分析要客观、准确，避免主观臆断
+3. 关注游戏行业的特殊性（如版号、运营活动、玩家反馈等）
+4. 区分事实陈述和观点分析
+5. 对于不确定的信息，降低confidence分数

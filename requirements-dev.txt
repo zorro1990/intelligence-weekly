@@ -1,0 +1,102 @@
+# 情报周报系统 - 开发依赖
+# 安装: pip install -r requirements-dev.txt
+
+# 先安装运行时依赖，再叠加开发工具
+-r requirements.txt
+
+# ==================== Testing ====================
+# 测试框架
+pytest>=7.4.0,<8.0.0
+pytest-asyncio>=0.21.0,<1.0.0
+pytest-cov>=4.1.0,<5.0.0
+pytest-xdist>=3.3.0,<4.0.0
+pytest-timeout>=2.2.0,<3.0.0
+pytest-mock>=3.12.0,<4.0.0
+
+# 测试数据生成
+factory-boy>=3.3.0,<4.0.0
+faker>=20.0.0,<21.0.0
+
+# HTTP测试
+respx>=0.20.0,<1.0.0
+httpx>=0.25.0,<1.0.0
+
+# 数据库测试
+pytest-sqlalchemy>=0.2.0,<1.0.0
+
+# E2E测试
+playwright>=1.40.0,<2.0.0
+
+# ==================== Code Quality ====================
+# 代码格式化
+black>=23.11.0,<24.0.0
+isort>=5.12.0,<6.0.0
+
+# 代码检查
+ruff>=0.1.6,<1.0.0
+pylint>=3.0.0,<4.0.0
+flake8>=6.1.0,<7.0.0
+mccabe>=0.7.0,<1.0.0
+
+# 类型检查
+mypy>=1.7.0,<2.0.0
+
+# 类型存根
+# sqlalchemy的类型支持在sqlalchemy>=2.0中内置
+types-pyyaml>=6.0.0,<7.0.0
+types-requests>=2.31.0,<3.0.0
+types-python-dateutil>=2.8.0,<3.0.0
+types-beautifulsoup4>=4.12.0,<5.0.0
+
+# ==================== Documentation ====================
+# 文档生成
+mkdocs>=1.5.0,<2.0.0
+mkdocs-material>=9.4.0,<10.0.0
+mkdocstrings[python]>=0.23.0,<1.0.0
+
+# API文档
+sphinx>=7.2.0,<8.0.0
+sphinx-rtd-theme>=1.3.0,<2.0.0
+
+# ==================== Development Tools ====================
+# 调试
+ipdb>=0.13.13,<1.0.0
+pdbpp>=0.10.3,<1.0.0
+
+# 性能分析
+line-profiler>=4.1.0,<5.0.0
+memory-profiler>=0.61.0,<1.0.0
+py-spy>=0.3.14,<1.0.0
+
+# 热重载
+watchdog>=3.0.0,<4.0.0
+
+# Jupyter (用于数据分析)
+jupyter>=1.0.0,<2.0.0
+ipython>=8.17.0,<9.0.0
+notebook>=7.0.0,<8.0.0
+
+# ==================== Pre-commit ====================
+pre-commit>=3.5.0,<4.0.0
+
+# ==================== Security Scanning ====================
+# Python代码安全扫描 - 检测常见安全漏洞
+# 使用: bandit -r src -ll
+# 报告: bandit -r src -f json -o bandit-report.json
+bandit>=1.7.5,<2.0.0
+
+# 依赖漏洞扫描 - 检查已知漏洞数据库
+# 使用: safety check --full-report
+# 需要API密钥: safety check --key YOUR_API_KEY
+safety>=2.3.0,<3.0.0
+
+# pip依赖审计 - PyPA官方工具
+# 使用: pip-audit --requirement requirements.txt
+# 自动修复: pip-audit --requirement requirements.txt --fix
+pip-audit>=2.4.0,<3.0.0
+
+# ==================== Build & Package ====================
+build>=1.0.0,<2.0.0
+twine>=4.0.0,<5.0.0
+setuptools>=68.0.0,<70.0.0
+wheel>=0.41.0,<1.0.0

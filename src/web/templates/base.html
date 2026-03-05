@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ page_title }}{% endblock %} - 情报周报系统</title>
+
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            900: '#0c1929',
+                            800: '#162536',
+                            700: '#1f354a',
+                            600: '#2d4a61',
+                            500: '#3d5f7a',
+                        },
+                        accent: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        },
+                        cyan: {
+                            400: '#22d3ee',
+                            500: '#06b6d4',
+                        },
+                        rose: {
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        slideIn: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom Theme Styles -->
+    <style>
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(34, 211, 238, 0.3) transparent;
+        }
+
+        *::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        *::-webkit-scrollbar-thumb {
+            background: rgba(34, 211, 238, 0.3);
+            border-radius: 3px;
+        }
+
+        *::-webkit-scrollbar-thumb:hover {
+            background: rgba(34, 211, 238, 0.5);
+        }
+
+        /* Glass Sidebar - Cyan-teal theme */
+        .glass-sidebar {
+            background: linear-gradient(180deg, rgba(22, 37, 54, 0.95), rgba(12, 25, 41, 0.98));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* Navigation item styling */
+        .nav-item {
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 0;
+            background: linear-gradient(180deg, #22d3ee, #fbbf24);
+            border-radius: 0 3px 3px 0;
+            transition: height 0.2s ease;
+        }
+
+        .nav-item:hover::before,
+        .nav-item.active::before {
+            height: 50%;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(34, 211, 238, 0.15), transparent);
+        }
+
+        /* Glass Header - Cyan-teal theme */
+        .glass-header {
+            background: linear-gradient(180deg, rgba(12, 25, 41, 0.9), rgba(12, 25, 41, 0.8));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* Search box enhancement - Cyan focus */
+        .search-box {
+            transition: all 0.2s ease;
+        }
+
+        .search-box:focus-within {
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3), 0 4px 20px rgba(34, 211, 238, 0.1);
+        }
+
+        /* Generate button shimmer effect - Amber accent */
+        .generate-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(251, 191, 36, 0.2) 50%,
+                transparent 70%
+            );
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .generate-btn:hover::after {
+            transform: translateX(100%);
+        }
+
+        /* Toast notification */
+        .toast-enter {
+            animation: toastEnter 0.3s ease-out forwards;
+        }
+
+        .toast-leave {
+            animation: toastLeave 0.3s ease-in forwards;
+        }
+
+        @keyframes toastEnter {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes toastLeave {
+            from { opacity: 1; transform: translateY(0) scale(1); }
+            to { opacity: 0; transform: translateY(-10px) scale(0.95); }
+        }
+
+        /* Loading overlay - Cyan spinner */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(34, 211, 238, 0.1);
+            border-top-color: #22d3ee;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Smooth page transitions */
+        .page-content {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* Status indicator pulse */
+        .status-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-dark-900 text-gray-100 font-sans selection:bg-cyan-400/30 selection:text-cyan-200">
+    {% set active_nav = nav_key or '' %}
+
+    <!-- Mobile Sidebar Overlay -->
+    <div x-data="{ sidebarOpen: false }"
+         x-init="$watch('sidebarOpen', value => document.body.classList.toggle('overflow-hidden', value))">
+
+        <!-- Overlay -->
+        <div x-show="sidebarOpen"
+             x-transition:enter="transition-opacity ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+             @click="sidebarOpen = false">
+        </div>
+
+        <!-- Layout Container -->
+        <div class="flex h-screen overflow-hidden">
+
+            <!-- Sidebar -->
+            <aside class="fixed lg:static inset-y-0 left-0 z-50 w-72 glass-sidebar border-r border-dark-600/50
+                          transform transition-transform duration-300 ease-out flex flex-col
+                          lg:transform-none"
+                   :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+
+                <!-- Logo Section -->
+                <div class="flex items-center gap-3 px-6 py-5 border-b border-dark-600/30">
+                    <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-accent-500 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                        <i data-lucide="radar" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg tracking-tight">情报周报系统</h1>
+                        <p class="text-xs text-gray-500 font-medium">Intelligence Dashboard</p>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+                    <!-- Overview Section -->
+                    <div class="px-3 mb-2">
+                        <p class="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">总览</p>
+                    </div>
+
+                    <a href="/"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'dashboard' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">仪表盘</span>
+                    </a>
+
+                    <a href="/items"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'items' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="database" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">数据项</span>
+                    </a>
+
+                    <a href="/clusters"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'clusters' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="git-branch" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">聚类视图</span>
+                    </a>
+
+                    <a href="/search"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'search' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="search" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">全文检索</span>
+                    </a>
+
+                    <!-- Reports Section -->
+                    <div class="px-3 mt-6 mb-2">
+                        <p class="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">报告中心</p>
+                    </div>
+
+                    <a href="/reports"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'reports' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">全部报告</span>
+                    </a>
+
+                    <a href="/daily"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'daily' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="calendar" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">日报</span>
+                    </a>
+
+                    <a href="/weekly"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'weekly' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">周报</span>
+                    </a>
+
+                    <a href="/topics"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
+                              {% if active_nav == 'topics' %}
+                                  bg-gradient-to-r from-cyan-500/90 to-cyan-400/90 text-white shadow-md shadow-cyan-500/20
+                              {% else %}
+                                  text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+                              {% endif %}">
+                        <i data-lucide="target" class="w-5 h-5"></i>
+                        <span class="font-medium text-sm">专题</span>
+                    </a>
+                </nav>
+
+                <!-- Quick Actions Footer -->
+                <div class="p-4 border-t border-dark-600/30">
+                    <button @click="generateReport()"
+                            class="generate-btn w-full flex items-center justify-center gap-2 px-4 py-3
+                                   bg-gradient-to-r from-accent-500 to-accent-600 hover:from-accent-400 hover:to-accent-500
+                                   rounded-xl transition-all duration-200 font-medium text-sm
+                                   shadow-lg shadow-accent-500/20 hover:shadow-accent-500/30">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>生成周报</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-dark-900">
+
+                <!-- Top Header - Floating style -->
+                <header class="glass-header sticky top-0 z-30 border-b border-dark-600/30 px-4 lg:px-6 py-3">
+                    <div class="flex items-center justify-between gap-4">
+                        <!-- Left: Mobile Menu & Title -->
+                        <div class="flex items-center gap-3">
+                            <button @click="sidebarOpen = true"
+                                    class="lg:hidden p-2 rounded-xl hover:bg-dark-700/50 transition-colors cursor-pointer">
+                                <i data-lucide="menu" class="w-5 h-5 text-gray-400"></i>
+                            </button>
+                            <h2 class="text-lg font-semibold tracking-tight">{{ page_title }}</h2>
+                        </div>
+
+                        <!-- Right: Search, Date, Status -->
+                        <div class="flex items-center gap-3">
+                            <!-- Global Search -->
+                            <div class="hidden md:flex search-box items-center gap-2 bg-dark-800/80 border border-dark-600/50
+                                        rounded-xl px-3 py-2 text-sm focus-within:border-cyan-400/50">
+                                <i data-lucide="search" class="w-4 h-4 text-gray-500"></i>
+                                <input type="text"
+                                       placeholder="全局搜索..."
+                                       value="{{ active_query or '' }}"
+                                       class="bg-transparent border-none outline-none w-40 lg:w-56 text-gray-200 placeholder-gray-500"
+                                       @keydown.enter="handleGlobalSearch($event)">
+                            </div>
+
+                            <!-- Date Display -->
+                            <div class="hidden sm:flex items-center gap-2 text-sm text-gray-400 bg-dark-800/50 px-3 py-2 rounded-xl">
+                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                                <span class="font-medium">{{ current_date or now().strftime('%Y年%m月%d日') }}</span>
+                            </div>
+
+                            <!-- Status Indicator -->
+                            <div class="flex items-center gap-2 bg-dark-800/50 px-3 py-2 rounded-xl">
+                                <span class="w-2 h-2 bg-green-500 rounded-full status-dot"></span>
+                                <span class="text-sm text-gray-400 font-medium">运行中</span>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Page Content -->
+                <div class="flex-1 overflow-auto p-4 lg:p-6 page-content">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div x-data="toastManager()"
+         class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"
+         @toast.window="add($event.detail)">
+        <template x-for="toast in toasts" :key="toast.id">
+            <div x-show="toast.show"
+                 x-transition:enter="toast-enter"
+                 x-transition:leave="toast-leave"
+                 :class="toastClass(toast.type)"
+                 class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl min-w-[280px] border">
+                <i :data-lucide="toastIcon(toast.type)" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm font-medium flex-1" x-text="toast.message"></span>
+                <button @click="remove(toast.id)" class="p-1 hover:bg-white/10 rounded-lg transition-colors flex-shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </template>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-dark-900/90 backdrop-blur-sm z-50 hidden items-center justify-center">
+        <div class="flex flex-col items-center gap-4">
+            <div class="loading-spinner"></div>
+            <p class="text-gray-300 font-medium">处理中...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Toast manager
+        function toastManager() {
+            return {
+                toasts: [],
+                add(toast) {
+                    const id = Date.now();
+                    this.toasts.push({ ...toast, id, show: true });
+                    setTimeout(() => this.remove(id), 5000);
+                    this.$nextTick(() => lucide.createIcons());
+                },
+                remove(id) {
+                    const toast = this.toasts.find(t => t.id === id);
+                    if (toast) toast.show = false;
+                    setTimeout(() => {
+                        this.toasts = this.toasts.filter(t => t.id !== id);
+                    }, 300);
+                },
+                toastClass(type) {
+                    const classes = {
+                        success: 'bg-dark-800 border-green-500/30 text-green-400',
+                        error: 'bg-dark-800 border-red-500/30 text-red-400',
+                        warning: 'bg-dark-800 border-yellow-500/30 text-yellow-400',
+                        info: 'bg-dark-800 border-cyan-400/30 text-cyan-400'
+                    };
+                    return classes[type] || classes.info;
+                },
+                toastIcon(type) {
+                    const icons = {
+                        success: 'check-circle',
+                        error: 'x-circle',
+                        warning: 'alert-triangle',
+                        info: 'info'
+                    };
+                    return icons[type] || icons.info;
+                }
+            };
+        }
+
+        // Global search handler
+        function handleGlobalSearch(event) {
+            const query = event.target.value.trim();
+            if (query) {
+                window.location.href = `/search?q=${encodeURIComponent(query)}`;
+            }
+        }
+
+        // Generate report function
+        async function generateReport() {
+            showLoading(true);
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ report_type: 'weekly' })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    window.dispatchEvent(new CustomEvent('toast', {
+                        detail: { type: 'success', message: '报告生成任务已启动' }
+                    }));
+                    setTimeout(() => window.location.href = '/reports', 1000);
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                window.dispatchEvent(new CustomEvent('toast', {
+                    detail: { type: 'error', message: error.message || '生成失败' }
+                }));
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Loading overlay control
+        function showLoading(show) {
+            const overlay = document.getElementById('loading-overlay');
+            if (show) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            } else {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+        }
+
+        // Date helper
+        function now() {
+            return new Date();
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

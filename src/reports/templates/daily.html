@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- 今日概览 -->
+{% for section in report.sections %}
+{% if section.section_type == 'overview' %}
+<section class="overview-section">
+    <h2 class="section-title">💡 关键洞察</h2>
+    <div class="insights-grid">
+        {% for insight in section.content.get('key_insights', [])[:5] %}
+        <div class="insight-card importance-{{ insight.get('importance', 'medium') }}">
+            <div class="insight-icon">
+                {% if insight.get('importance') == 'high' %}🔴
+                {% elif insight.get('importance') == 'critical' %}⚠️
+                {% else %}💡
+                {% endif %}
+            </div>
+            <div class="insight-content">{{ insight.get('content', '') }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+
+<!-- 各维度内容 -->
+{% for section in report.sections %}
+{% if section.section_type != 'overview' %}
+<section class="dimension-section">
+    <div class="section-header">
+        <h2 class="section-title">
+            {% set dim_info = dimension_tags.get(section.section_type.replace('dimension_', '')) %}
+            {% if dim_info %}
+            <span class="dimension-badge" style="color: {{ dim_info.color }}; background: {{ dim_info.bg_color }}">
+                {{ dim_info.name }}
+            </span>
+            {% else %}
+            {{ section.title }}
+            {% endif %}
+        </h2>
+        <span class="item-count">{{ section.content.get('count', 0) }} 条</span>
+    </div>
+
+    <div class="cards-container">
+        {% for item in section.content.get('items', []) %}
+        <article class="content-card">
+            <div class="card-header">
+                <h3 class="card-title">{{ item.get('title', 'Untitled') }}</h3>
+                <div class="heat-badge">
+                    <span class="heat-value">{{ "%.1f"|format(item.get('heat_score', 0)) }}</span>
+                    <div class="heat-bar">
+                        <div class="heat-fill" style="width: {{ min(item.get('heat_score', 0), 100) }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="card-summary">{{ item.get('summary', '') }}</p>
+
+            <div class="card-footer">
+                <div class="card-tags">
+                    {% for dim in item.get('dimensions', []) %}
+                    {% set tag = dimension_tags.get(dim) %}
+                    {% if tag %}
+                    <span class="tag" style="color: {{ tag.color }}; background: {{ tag.bg_color }}">
+                        {{ tag.name }}
+                    </span>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% set urgency = item.get('urgency_level', 'normal') %}
+                    {% if urgency != 'normal' %}
+                    <span class="tag urgency-{{ urgency }}">
+                        {% if urgency == 'high' %}高优先级
+                        {% elif urgency == 'urgent' %}紧急
+                        {% elif urgency == 'low' %}低优先级
+                        {% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% set evidence = item.get('evidence_items', []) %}
+                {% if evidence %}
+                <div class="evidence-section">
+                    <button class="evidence-toggle" onclick="toggleEvidence(this)">
+                        <span class="toggle-icon">📁</span>
+                        <span class="toggle-text">证据链 ({{ evidence|length }})</span>
+                    </button>
+                    <div class="evidence-list" style="display: none;">
+                        {% for ev in evidence %}
+                        <div class="evidence-item">
+                            <div class="evidence-source">{{ ev.get('source_name', '') }}</div>
+                            <div class="evidence-excerpt">{{ ev.get('excerpt', '') }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// 证据链折叠/展开
+function toggleEvidence(btn) {
+    const list = btn.nextElementSibling;
+    const icon = btn.querySelector('.toggle-icon');
+    const text = btn.querySelector('.toggle-text');
+
+    if (list.style.display === 'none') {
+        list.style.display = 'block';
+        icon.textContent = '📂';
+    } else {
+        list.style.display = 'none';
+        icon.textContent = '📁';
+    }
+}
+</script>
+{% endblock %}

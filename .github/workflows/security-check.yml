@@ -1,0 +1,268 @@
+name: Security Check
+
+on:
+  push:
+    branches: [main, develop]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  schedule:
+    - cron: '0 0 * * 0'  # 每周日运行
+  workflow_dispatch:  # 支持手动触发
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  # ==================== Bandit Python代码安全扫描 ====================
+  bandit:
+    name: Bandit Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Bandit
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit>=1.7.0
+
+      - name: Run Bandit scan
+        run: |
+          bandit -r src \
+            -ll \
+            -ii \
+            -f json \
+            -o bandit-report.json \
+            --exit-zero
+
+      - name: Run Bandit scan (console output)
+        run: |
+          bandit -r src -ll -ii
+
+      - name: Upload Bandit report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bandit-report
+          path: bandit-report.json
+
+      - name: Check for high severity issues
+        run: |
+          HIGH_SEVERITY=$(cat bandit-report.json | python -c "import json,sys; data=json.load(sys.stdin); print(len([r for r in data.get('results',[]) if r.get('issue_severity') in ['HIGH','CRITICAL']]))")
+          if [ "$HIGH_SEVERITY" -gt 0 ]; then
+            echo "Found $HIGH_SEVERITY high/critical severity issues!"
+            exit 1
+          fi
+
+  # ==================== Safety依赖漏洞扫描 ====================
+  safety:
+    name: Safety Dependency Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Safety
+        run: |
+          python -m pip install --upgrade pip
+          pip install safety>=2.3.0
+
+      - name: Run Safety check
+        run: |
+          safety check \
+            --full-report \
+            --file requirements.txt \
+            --json \
+            --output safety-report.json \
+            --continue-on-error || true
+
+      - name: Run Safety check (console output)
+        run: |
+          safety check --full-report --file requirements.txt || true
+
+      - name: Upload Safety report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-report
+          path: safety-report.json
+
+  # ==================== pip-audit依赖审计 ====================
+  pip-audit:
+    name: pip-audit Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit>=2.4.0
+
+      - name: Run pip-audit
+        run: |
+          pip-audit \
+            --requirement requirements.txt \
+            --requirement requirements-dev.txt \
+            --format=json \
+            --output=pip-audit-report.json \
+            --desc || true
+
+      - name: Run pip-audit (console output)
+        run: |
+          pip-audit \
+            --requirement requirements.txt \
+            --requirement requirements-dev.txt \
+            --desc || true
+
+      - name: Upload pip-audit report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pip-audit-report
+          path: pip-audit-report.json
+
+      - name: Check for vulnerabilities
+        run: |
+          if [ -f pip-audit-report.json ]; then
+            VULN_COUNT=$(cat pip-audit-report.json | python -c "import json,sys; data=json.load(sys.stdin); print(len(data.get('vulnerabilities',[])))" 2>/dev/null || echo "0")
+            if [ "$VULN_COUNT" -gt 0 ]; then
+              echo "Found $VULN_COUNT vulnerabilities in dependencies!"
+              cat pip-audit-report.json | python -c "import json,sys; data=json.load(sys.stdin); [print(f\"- {v['name']} {v['version']}: {v['vulns'][0]['id']}\") for v in data.get('vulnerabilities',[])]"
+            fi
+          fi
+
+  # ==================== 依赖许可证检查 ====================
+  license-check:
+    name: License Compliance Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install pip-licenses
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-licenses
+
+      - name: Check licenses
+        run: |
+          pip install -r requirements.txt --quiet 2>/dev/null || true
+          pip-licenses \
+            --format=markdown \
+            --output-file=licenses-report.md \
+            --fail-on='GPL;GPL-2.0;GPL-3.0;LGPL;LGPL-2.0;LGPL-3.0' || true
+
+      - name: Upload license report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: licenses-report
+          path: licenses-report.md
+
+  # ==================== 密钥扫描 ====================
+  secret-scan:
+    name: Secret Detection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run GitLeaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+        continue-on-error: true
+
+  # ==================== 代码质量与安全综合报告 ====================
+  security-report:
+    name: Security Summary Report
+    runs-on: ubuntu-latest
+    needs: [bandit, safety, pip-audit, license-check, secret-scan]
+    if: always()
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: security-reports
+
+      - name: Generate summary
+        run: |
+          echo "# Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Tool | Status | Report |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|--------|" >> $GITHUB_STEP_SUMMARY
+
+          if [ -f "security-reports/bandit-report/bandit-report.json" ]; then
+            echo "| Bandit | Completed | [Download](bandit-report.json) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Bandit | Failed | - |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ -f "security-reports/safety-report/safety-report.json" ]; then
+            echo "| Safety | Completed | [Download](safety-report.json) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Safety | Failed | - |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ -f "security-reports/pip-audit-report/pip-audit-report.json" ]; then
+            echo "| pip-audit | Completed | [Download](pip-audit-report.json) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| pip-audit | Failed | - |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ -f "security-reports/licenses-report/licenses-report.md" ]; then
+            echo "| License Check | Completed | [Download](licenses-report.md) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| License Check | Failed | - |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload combined report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports-combined
+          path: security-reports/

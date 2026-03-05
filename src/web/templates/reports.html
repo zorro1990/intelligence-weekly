@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Header with Filters -->
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+        <h3 class="text-xl font-bold text-gray-100">{{ page_title }}</h3>
+        <p class="text-sm text-gray-500 mt-1">共 {{ pagination.total }} 份报告</p>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <!-- Type Filter -->
+        {% if type_filter_enabled %}
+        <div class="relative">
+            <select onchange="filterType(this.value)"
+                class="appearance-none bg-dark-800/80 border border-dark-600/50 rounded-xl pl-4 pr-10 py-2.5 text-sm text-gray-200
+                       focus:outline-none focus:border-cyan-400/50 transition-colors cursor-pointer hover:bg-dark-800">
+                <option value="">全部类型</option>
+                {% for type in report_types %}
+                <option value="{{ type.value }}" {% if report_type==type.value %}selected{% endif %}>{{ type.label }}
+                </option>
+                {% endfor %}
+            </select>
+            <i data-lucide="chevron-down"
+                class="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"></i>
+        </div>
+        {% endif %}
+
+        <!-- Generate Button -->
+        <button onclick="generateReport()"
+            class="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-accent-500 hover:from-cyan-400 hover:to-accent-400
+                   rounded-xl transition-all font-medium text-sm shadow-lg shadow-cyan-500/20 cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>生成报告</span>
+        </button>
+    </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="flex items-center gap-1 p-1.5 bg-dark-800/50 rounded-xl border border-dark-600/30 mb-6 overflow-x-auto">
+    <a href="/reports"
+        class="px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap border
+               {% if nav_key == 'reports' %}
+                   bg-gradient-to-r from-cyan-500 to-cyan-400 text-white shadow-md border-cyan-400/30
+               {% else %}
+                   border-transparent text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+               {% endif %}">
+        全部报告
+    </a>
+    <a href="/daily"
+        class="px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap border
+               {% if nav_key == 'daily' %}
+                   bg-gradient-to-r from-cyan-500 to-cyan-400 text-white shadow-md border-cyan-400/30
+               {% else %}
+                   border-transparent text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+               {% endif %}">
+        日报
+    </a>
+    <a href="/weekly"
+        class="px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap border
+               {% if nav_key == 'weekly' %}
+                   bg-gradient-to-r from-cyan-500 to-cyan-400 text-white shadow-md border-cyan-400/30
+               {% else %}
+                   border-transparent text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+               {% endif %}">
+        周报
+    </a>
+    <a href="/topics"
+        class="px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap border
+               {% if nav_key == 'topics' %}
+                   bg-gradient-to-r from-cyan-500 to-cyan-400 text-white shadow-md border-cyan-400/30
+               {% else %}
+                   border-transparent text-gray-400 hover:text-gray-200 hover:bg-dark-700/50
+               {% endif %}">
+        专题
+    </a>
+</div>
+
+<!-- Reports Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    {% for report in reports %}
+    <div class="group bg-dark-800/40 rounded-2xl border border-dark-600/30 overflow-hidden
+                hover:border-dark-500/50 transition-all duration-300 cursor-pointer"
+         onclick="window.location.href='/reports/{{ report.id }}'">
+        <!-- Header with Type Badge -->
+        <div class="px-5 py-4 border-b border-dark-600/30 flex items-center justify-between bg-dark-800/30">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center
+                    {% if report.type == 'daily' %}bg-cyan-400/10 text-cyan-400 border border-cyan-400/20
+                    {% elif report.type == 'weekly' %}bg-accent-500/10 text-accent-400 border border-accent-500/20
+                    {% else %}bg-orange-500/10 text-orange-400 border border-orange-500/20{% endif %}">
+                    <i data-lucide="{% if report.type == 'daily' %}calendar{% elif report.type == 'weekly' %}calendar-days{% else %}target{% endif %}"
+                        class="w-4 h-4"></i>
+                </div>
+                <span class="text-sm font-medium text-gray-300">
+                    {% if report.type == 'daily' %}日报
+                    {% elif report.type == 'weekly' %}周报
+                    {% else %}专题报告{% endif %}
+                </span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-medium
+                {% if report.status == 'completed' %}bg-green-500/10 text-green-400 border border-green-500/20
+                {% elif report.status == 'generating' %}bg-yellow-500/10 text-yellow-400 border border-yellow-500/20
+                {% elif report.status == 'failed' %}bg-red-500/10 text-red-400 border border-red-500/20
+                {% else %}bg-gray-500/10 text-gray-400 border border-gray-500/20{% endif %}">
+                {% if report.status == 'completed' %}已完成
+                {% elif report.status == 'generating' %}生成中
+                {% elif report.status == 'failed' %}失败
+                {% else %}待处理{% endif %}
+            </span>
+        </div>
+
+        <div class="p-5">
+            <!-- Title & Subtitle -->
+            <h4 class="font-bold text-base mb-1 text-gray-100 line-clamp-2 group-hover:text-cyan-400 transition-colors">{
+                { report.title }}</h4>
+            {% if report.subtitle %}
+            <p class="text-sm text-gray-500 mb-4 line-clamp-1">{{ report.subtitle }}</p>
+            {% endif %}
+
+            <!-- Period with Icon -->
+            <div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+                <span>{{ report.period }}</span>
+            </div>
+
+            <!-- Stats Grid -->
+            {% if report.stats %}
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                {% if report.stats.total_clusters %}
+                <div class="text-center p-3 bg-dark-700/30 rounded-xl border border-dark-600/20">
+                    <p class="text-lg font-bold text-cyan-400">{{ report.stats.total_clusters }}</p>
+                    <p class="text-xs text-gray-500">聚类</p>
+                </div>
+                {% endif %}
+                {% if report.stats.total_items %}
+                <div class="text-center p-3 bg-dark-700/30 rounded-xl border border-dark-600/20">
+                    <p class="text-lg font-bold text-accent-400">{{ report.stats.total_items }}</p>
+                    <p class="text-xs text-gray-500">数据项</p>
+                </div>
+                {% endif %}
+                {% if report.stats.total_sources %}
+                <div class="text-center p-3 bg-dark-700/30 rounded-xl border border-dark-600/20">
+                    <p class="text-lg font-bold text-green-400">{{ report.stats.total_sources }}</p>
+                    <p class="text-xs text-gray-500">来源</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Created Time -->
+            <p class="text-xs text-gray-500 mb-4">
+                生成于 {{ report.created_at | datetime('%Y-%m-%d %H:%M') }}
+            </p>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2 pt-4 border-t border-dark-600/30" onclick="event.stopPropagation()">
+                {% if report.status == 'completed' %}
+                {% if report.has_html %}
+                <a href="/reports/{{ report.id }}"
+                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-cyan-500 hover:bg-cyan-400
+                           rounded-xl transition-all text-sm font-medium shadow-lg shadow-cyan-500/20 cursor-pointer">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    预览
+                </a>
+                {% endif %}
+                {% if report.has_markdown %}
+                <a href="/api/reports/{{ report.id }}/download?format=markdown"
+                    class="flex items-center justify-center gap-2 px-3 py-2.5 bg-dark-700 hover:bg-dark-600
+                           border border-dark-600 rounded-xl transition-all text-sm cursor-pointer"
+                    download>
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </a>
+                {% endif %}
+                {% elif report.status == 'generating' %}
+                <button disabled
+                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-600/50 rounded-xl text-sm cursor-not-allowed">
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                    生成中...
+                </button>
+                {% else %}
+                <button onclick="regenerateReport('{{ report.id }}')"
+                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-dark-700 hover:bg-dark-600
+                           border border-dark-600 rounded-xl transition-all text-sm cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    重试
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="col-span-full text-center py-16">
+        <div class="w-24 h-24 mx-auto mb-6 rounded-2xl bg-dark-700/50 flex items-center justify-center">
+            <i data-lucide="file-x" class="w-12 h-12 text-gray-600"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-300 mb-2">暂无报告</h3>
+        <p class="text-gray-500 mb-6">点击上方按钮生成您的第一份报告</p>
+        <button onclick="generateReport()"
+            class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-accent-500 hover:from-cyan-400 hover:to-accent-400
+                   rounded-xl transition-all font-medium shadow-lg shadow-cyan-500/20 cursor-pointer">
+            生成报告
+        </button>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if pagination.pages > 1 %}
+<div class="mt-8 flex items-center justify-center gap-2">
+    {% if pagination.page > 1 %}
+    <a href="?page={{ pagination.page - 1 }}{% if report_type %}&report_type={{ report_type }}{% endif %}"
+        class="p-2.5 bg-dark-800/80 hover:bg-dark-700 rounded-xl transition-colors border border-dark-600/30 cursor-pointer"
+        aria-label="上一页">
+        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+    </a>
+    {% endif %}
+
+    <div class="flex items-center gap-1">
+        {% for p in range(1, pagination.pages + 1) %}
+        {% if p == 1 or p == pagination.pages or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
+        <a href="?page={{ p }}{% if report_type %}&report_type={{ report_type }}{% endif %}"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-sm font-medium transition-all
+                {% if p == pagination.page %}
+                    bg-cyan-500 text-white shadow-lg shadow-cyan-500/20
+                {% else %}
+                    bg-dark-800/80 hover:bg-dark-700 text-gray-400 border border-dark-600/30
+                {% endif %}">
+            {{ p }}
+        </a>
+        {% elif p == pagination.page - 2 or p == pagination.page + 2 %}
+        <span class="w-10 h-10 flex items-center justify-center text-gray-600">...</span>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if pagination.page < pagination.pages %}
+    <a href="?page={{ pagination.page + 1 }}{% if report_type %}&report_type={{ report_type }}{% endif %}"
+        class="p-2.5 bg-dark-800/80 hover:bg-dark-700 rounded-xl transition-colors border border-dark-600/30 cursor-pointer"
+        aria-label="下一页">
+        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Generate Report Modal -->
+<div id="generate-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center">
+    <div class="bg-dark-800/95 rounded-2xl border border-dark-600/50 p-6 w-full max-w-md mx-4 shadow-2xl">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold">生成报告</h3>
+            <button onclick="closeGenerateModal()"
+                class="p-2 hover:bg-dark-700/50 rounded-lg transition-colors cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+            </button>
+        </div>
+
+        <div class="space-y-5">
+            <div>
+                <label class="block text-sm text-gray-400 mb-2">报告类型</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="setReportType('daily')"
+                        class="report-type-btn px-4 py-3 rounded-xl border border-dark-600 hover:border-cyan-400/50
+                               transition-all text-sm font-medium cursor-pointer"
+                        data-type="daily">
+                        <i data-lucide="calendar" class="w-4 h-4 mx-auto mb-1"></i>
+                        日报
+                    </button>
+                    <button type="button" onclick="setReportType('weekly')"
+                        class="report-type-btn px-4 py-3 rounded-xl border border-cyan-400/50 bg-cyan-400/10
+                               transition-all text-sm font-medium cursor-pointer"
+                        data-type="weekly">
+                        <i data-lucide="calendar-days" class="w-4 h-4 mx-auto mb-1"></i>
+                        周报
+                    </button>
+                    <button type="button" onclick="setReportType('topic')"
+                        class="report-type-btn px-4 py-3 rounded-xl border border-dark-600 hover:border-orange-500/50
+                               transition-all text-sm font-medium cursor-pointer"
+                        data-type="topic">
+                        <i data-lucide="target" class="w-4 h-4 mx-auto mb-1"></i>
+                        专题
+                    </button>
+                </div>
+                <input type="hidden" id="modal-report-type" value="weekly">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">开始日期</label>
+                    <input type="date" id="modal-start-date"
+                        class="w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5
+                               focus:outline-none focus:border-cyan-400/50 transition-colors text-gray-200">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">结束日期</label>
+                    <input type="date" id="modal-end-date"
+                        class="w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5
+                               focus:outline-none focus:border-cyan-400/50 transition-colors text-gray-200">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm text-gray-400 mb-2">自定义标题（可选）</label>
+                <input type="text" id="modal-title" placeholder="留空自动生成"
+                    class="w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5
+                           focus:outline-none focus:border-cyan-400/50 transition-colors text-gray-200 placeholder-gray-500">
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 mt-6">
+            <button onclick="closeGenerateModal()"
+                class="px-5 py-2.5 bg-dark-700 hover:bg-dark-600 rounded-xl transition-colors text-sm font-medium cursor-pointer">
+                取消
+            </button>
+            <button onclick="submitGenerateReport()"
+                class="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-accent-500 hover:from-cyan-400 hover:to-accent-400
+                       rounded-xl transition-all text-sm font-medium shadow-lg shadow-cyan-500/20 cursor-pointer">
+                开始生成
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set default dates
+    const today = new Date().toISOString().split('T')[0];
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+    document.getElementById('modal-start-date').value = weekAgo;
+    document.getElementById('modal-end-date').value = today;
+
+    function setReportType(type) {
+        document.getElementById('modal-report-type').value = type;
+        document.querySelectorAll('.report-type-btn').forEach(btn => {
+            if (btn.dataset.type === type) {
+                btn.classList.add('border-cyan-400/50', 'bg-cyan-400/10');
+                btn.classList.remove('border-dark-600');
+            } else {
+                btn.classList.remove('border-cyan-400/50', 'bg-cyan-400/10');
+                btn.classList.add('border-dark-600');
+            }
+        });
+
+        // Adjust dates based on type
+        if (type === 'daily') {
+            document.getElementById('modal-start-date').value = today;
+            document.getElementById('modal-end-date').value = today;
+        } else if (type === 'weekly') {
+            document.getElementById('modal-start-date').value = weekAgo;
+            document.getElementById('modal-end-date').value = today;
+        }
+    }
+
+    function filterType(type) {
+        const params = new URLSearchParams(window.location.search);
+        if (type) {
+            params.set('report_type', type);
+        } else {
+            params.delete('report_type');
+        }
+        const query = params.toString();
+        window.location.href = query ? `/reports?${query}` : '/reports';
+    }
+
+    function generateReport() {
+        document.getElementById('generate-modal').classList.remove('hidden');
+        document.getElementById('generate-modal').classList.add('flex');
+    }
+
+    function closeGenerateModal() {
+        document.getElementById('generate-modal').classList.add('hidden');
+        document.getElementById('generate-modal').classList.remove('flex');
+    }
+
+    async function submitGenerateReport() {
+        const type = document.getElementById('modal-report-type').value;
+        const startDate = document.getElementById('modal-start-date').value;
+        const endDate = document.getElementById('modal-end-date').value;
+        const title = document.getElementById('modal-title').value;
+
+        closeGenerateModal();
+        showLoading(true);
+
+        try {
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    report_type: type,
+                    start_date: startDate,
+                    end_date: endDate,
+                    title: title || undefined
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                window.dispatchEvent(new CustomEvent('toast', {
+                    detail: { type: 'success', message: '报告生成任务已启动' }
+                }));
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                throw new Error(result.message);
+            }
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('toast', {
+                detail: { type: 'error', message: error.message || '生成失败' }
+            }));
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function regenerateReport(reportId) {
+        showLoading(true);
+        try {
+            const response = await fetch(`/api/reports/${reportId}`);
+            const result = await response.json();
+
+            if (result.success) {
+                const generateResponse = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        report_type: result.data.report_type,
+                        title: result.data.title
+                    })
+                });
+
+                const generateResult = await generateResponse.json();
+
+                if (generateResult.success) {
+                    window.dispatchEvent(new CustomEvent('toast', {
+                        detail: { type: 'success', message: '报告重新生成中' }
+                    }));
+                    setTimeout(() => window.location.reload(), 1000);
+                }
+            }
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('toast', {
+                detail: { type: 'error', message: error.message || '重试失败' }
+            }));
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // Close modal on outside click
+    document.getElementById('generate-modal').addEventListener('click', function (e) {
+        if (e.target === this) closeGenerateModal();
+    });
+
+    // Close modal on ESC
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeGenerateModal();
+    });
+</script>
+{% endblock %}

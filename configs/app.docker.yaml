@@ -1,0 +1,376 @@
+# ============================================
+# 情报周报系统 - Docker环境配置文件
+# 针对容器化部署优化的配置
+# ============================================
+
+# ==================== 应用基础配置 ====================
+app:
+  name: "情报周报系统"
+  version: "1.0.0"
+  debug: false
+  timezone: "Asia/Shanghai"
+
+  # 公司/团队信息
+  company:
+    name: "游戏公司"
+    department: "市场情报部"
+    logo_url: ""
+
+  # 数据保留策略
+  retention:
+    raw_items_days: 90
+    clean_items_days: 180
+    reports_days: 365
+    auto_cleanup: true
+
+# ==================== 存储配置 ====================
+storage:
+  # SQLite 数据库配置（Docker环境使用固定路径）
+  database:
+    path: "/app/data/db/intelligence.db"
+    timeout: 30
+    check_same_thread: false
+
+  # FTS5 全文搜索配置
+  fts:
+    enabled: true
+    tokenizer: "porter"
+
+  # 缓存配置
+  cache:
+    embeddings_dir: "/app/data/cache/embeddings"
+    llm_responses_dir: "/app/data/cache/llm_responses"
+    max_cache_size_mb: 1024
+
+# ==================== LLM 配置 ====================
+llm:
+  # 默认使用的模型
+  default_model: "minimax-m2.5"
+
+  # 模型配置列表
+  models:
+    # MiniMax 系列（OpenAI 兼容接口）
+    minimax-m2.5:
+      model: "openai/MiniMax-M2.5"
+      api_key: "${MINIMAX_API_KEY}"
+      api_base: "${MINIMAX_BASE_URL:-https://api.minimaxi.com/v1}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 60
+
+    minimax-m2.1-coding:
+      model: "openai/MiniMax-M2.1"
+      api_key: "${MINIMAX_API_KEY}"
+      api_base: "${MINIMAX_BASE_URL:-https://api.minimaxi.com/v1}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 60
+
+    # OpenAI 系列
+    gpt-4o:
+      model: "openai/gpt-4o"
+      api_key: "${OPENAI_API_KEY}"
+      temperature: 0.3
+      max_tokens: 4000
+      timeout: 60
+
+    gpt-4o-mini:
+      model: "openai/gpt-4o-mini"
+      api_key: "${OPENAI_API_KEY}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 30
+
+    # Anthropic Claude 系列
+    claude-3-opus:
+      model: "anthropic/claude-3-opus-20240229"
+      api_key: "${ANTHROPIC_API_KEY}"
+      temperature: 0.3
+      max_tokens: 4000
+      timeout: 60
+
+    claude-3-sonnet:
+      model: "anthropic/claude-3-sonnet-20240229"
+      api_key: "${ANTHROPIC_API_KEY}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 30
+
+    # 本地模型（通过Ollama，可选）
+    local-llama:
+      model: "ollama/llama3.1"
+      api_base: "http://ollama:11434"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 120
+
+  # 降级策略
+  fallback:
+    enabled: true
+    order: ["minimax-m2.5", "minimax-m2.1-coding", "gpt-4o-mini", "claude-3-sonnet"]
+    max_retries: 3
+    retry_delay_seconds: 2
+
+  # 批处理配置
+  batch:
+    max_concurrency: 3
+    batch_size: 10
+    rate_limit_per_minute: 60
+
+  # 缓存配置
+  cache:
+    enabled: true
+    ttl_hours: 24
+
+# ==================== 聚类配置 ====================
+clustering:
+  # 默认算法
+  default_algorithm: "kmeans"
+
+  # 算法参数
+  algorithms:
+    kmeans:
+      n_clusters: 6
+      random_state: 42
+
+    keyword:
+      min_cluster_size: 2
+
+  # Embedding 配置
+  embedding:
+    provider: "local"
+    model: "BAAI/bge-small-zh-v1.5"
+    api_endpoint: ""
+    api_key: ""
+    batch_size: 32
+    device: "auto"
+    normalize: true
+    cache_dir: "/app/models/cache"
+
+  # 热度计算权重
+  heat_weights:
+    recency: 0.4
+    volume: 0.3
+    source_weight: 0.2
+    engagement: 0.1
+
+# ==================== 报告配置 ====================
+reports:
+  # 输出目录
+  output_dir: "/app/output/reports"
+
+  # 报告类型配置
+  types:
+    daily:
+      name: "情报日报"
+      schedule: "0 9 * * *"
+      time_window_hours: 24
+      max_clusters: 15
+      min_heat_score: 0.3
+      template: "daily"
+
+    weekly:
+      name: "情报周报"
+      schedule: "0 9 * * 1"
+      time_window_hours: 168
+      max_clusters: 30
+      min_heat_score: 0.2
+      template: "weekly"
+      sections:
+        - "overview"
+        - "hot_topics"
+        - "competitor_updates"
+        - "market_trends"
+        - "risk_alerts"
+
+    topic:
+      name: "专题报告"
+      schedule: ""
+      time_window_hours: 720
+      max_clusters: 50
+      min_heat_score: 0.1
+      template: "topic"
+
+  # 模板配置
+  templates:
+    markdown:
+      enabled: true
+      file_extension: ".md"
+      encoding: "utf-8"
+
+    html:
+      enabled: true
+      file_extension: ".html"
+      encoding: "utf-8"
+      include_css: true
+      include_js: true
+      responsive: true
+
+  # 内容配置
+  content:
+    max_summary_length: 500
+    max_insights_per_cluster: 5
+    include_raw_links: true
+    include_heat_chart: true
+    language: "zh-CN"
+
+# ==================== 数据处理配置 ====================
+processing:
+  # 去重配置
+  deduplication:
+    enabled: true
+    algorithm: "simhash"
+    threshold: 0.85
+
+  # 质量评分配置
+  quality:
+    min_score: 0.3
+    min_content_length: 100
+    min_title_length: 5
+
+    weights:
+      content_length: 0.3
+      source_weight: 0.25
+      freshness: 0.25
+      completeness: 0.2
+
+  # 关键词提取
+  keywords:
+    enabled: true
+    algorithm: "tfidf"
+    top_k: 10
+    min_length: 2
+    max_length: 10
+
+# ==================== 调度配置 ====================
+scheduler:
+  enabled: true
+  timezone: "Asia/Shanghai"
+
+  collection:
+    enabled: true
+    interval_minutes: 30
+    retry_attempts: 3
+
+  report_generation:
+    enabled: true
+    concurrent: false
+
+  cleanup:
+    enabled: true
+    schedule: "0 2 * * *"
+
+# ==================== 通知配置 ====================
+notifications:
+  email:
+    enabled: false
+    smtp_host: ""
+    smtp_port: 587
+    smtp_user: ""
+    smtp_password: "${SMTP_PASSWORD}"
+    from_address: ""
+    to_addresses: []
+
+  webhook:
+    enabled: false
+    type: "wechat"
+    url: ""
+    secret: ""
+
+  on_report_complete: true
+  on_error: true
+
+# ==================== 监控配置 ====================
+monitoring:
+  # 日志配置（Docker环境输出到stdout/stderr）
+  logging:
+    level: "${LOG_LEVEL:-INFO}"
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    file: "/app/data/logs/app.log"
+    max_bytes: 10485760
+    backup_count: 5
+
+  # 指标收集
+  metrics:
+    enabled: true
+    backend: "prometheus"
+    port: 9090
+
+  # 健康检查
+  health_check:
+    enabled: true
+    interval_seconds: 60
+    endpoints:
+      - "database"
+      - "llm"
+      - "sources"
+
+# ==================== Web服务配置 ====================
+web:
+  # 服务器配置
+  host: "0.0.0.0"
+  port: 8000
+
+  # HTTPS配置
+  https:
+    # 生产环境强制HTTPS
+    enabled: ${HTTPS_ENABLED:-false}
+    # HTTP重定向到HTTPS（生产环境）
+    force_https: ${FORCE_HTTPS:-false}
+    # 证书路径
+    cert_path: ${HTTPS_CERT_PATH:-}
+    key_path: ${HTTPS_KEY_PATH:-}
+    # HSTS配置
+    hsts:
+      enabled: ${HSTS_ENABLED:-false}
+      max_age: 31536000  # 1年
+      include_subdomains: true
+      preload: false
+
+  # CORS配置 - 生产环境必须配置具体域名，禁止设置为 ["*"]
+  cors:
+    enabled: true
+    origins:
+      - "http://localhost:8000"
+      - "http://127.0.0.1:8000"
+      # 生产环境添加实际域名，例如:
+      # - "https://intel.example.com"
+    allow_credentials: true
+    allow_methods: ["GET", "POST", "PUT", "DELETE"]
+    allow_headers: ["Content-Type", "Authorization", "X-Request-ID"]
+
+  # 静态文件
+  static:
+    directory: "/app/src/web/static"
+    cache_max_age: 3600
+
+  # 模板
+  templates:
+    directory: "/app/src/web/templates"
+    auto_reload: false
+
+  # 安全
+  security:
+    # 请求体大小限制
+    max_request_body_size: 10485760
+    # 信任代理头
+    trusted_proxies: []
+    # 安全响应头
+    security_headers:
+      enabled: true
+      x_content_type_options: "nosniff"
+      x_frame_options: "DENY"
+      x_xss_protection: "1; mode=block"
+
+# ==================== 安全配置 ====================
+security:
+  api_keys:
+    storage: "env"
+
+  data_masking:
+    enabled: false
+    sensitive_fields: []
+
+  access_control:
+    enabled: false
+    whitelist_ips: []

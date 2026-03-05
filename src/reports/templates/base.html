@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ report.title }}</title>
+    <link rel="stylesheet" href="../assets/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="report-container">
+        <header class="report-header">
+            <div class="header-content">
+                <h1 class="report-title">{{ report.title }}</h1>
+                {% if report.subtitle %}
+                <p class="report-subtitle">{{ report.subtitle }}</p>
+                {% endif %}
+                <div class="report-meta">
+                    <span class="meta-item">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        {{ report.start_date.strftime('%Y-%m-%d') }} ~ {{ report.end_date.strftime('%Y-%m-%d') }}
+                    </span>
+                    <span class="meta-item">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        生成于 {{ report.generated_at.strftime('%Y-%m-%d %H:%M') }}
+                    </span>
+                    <span class="meta-item report-type-badge type-{{ report.report_type.value }}">
+                        {{ report.report_type.value.upper() }}
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 统计面板 -->
+        <section class="stats-section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value">{{ report.statistics.get('total_clusters', 0) }}</div>
+                    <div class="stat-label">热点话题</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📰</div>
+                    <div class="stat-value">{{ report.statistics.get('total_items', 0) }}</div>
+                    <div class="stat-label">情报条目</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🌐</div>
+                    <div class="stat-value">{{ report.statistics.get('total_sources', 0) }}</div>
+                    <div class="stat-label">数据来源</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔥</div>
+                    <div class="stat-value">{{ "%.1f"|format(report.statistics.get('avg_heat_score', 0)) }}</div>
+                    <div class="stat-label">平均热度</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 图表区域 -->
+        <section class="charts-section">
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">维度分布</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="dimensionChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">情感分析</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="sentimentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 主要内容 -->
+        <main class="report-main">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="report-footer">
+            <p>本报告由情报系统自动生成 &copy; {{ report.generated_at.year }}</p>
+            <p class="footer-tech">Powered by Intelligence Report System</p>
+        </footer>
+    </div>
+
+    <script src="../assets/charts.js"></script>
+    <script>
+        // 初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            const stats = {{ report.statistics | tojson }};
+            initCharts(stats);
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

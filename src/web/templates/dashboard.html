@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Stats Cards with Enhanced Visual Hierarchy -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <!-- Today's Items -->
+    <div class="group relative bg-gradient-to-br from-dark-800 to-dark-800/60 rounded-2xl p-5 border border-dark-600/30
+                hover:border-cyan-400/30 transition-all duration-300 cursor-pointer">
+        <div class="absolute inset-0 bg-gradient-to-br from-cyan-400/5 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <div class="relative">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-11 h-11 bg-cyan-400/10 rounded-xl flex items-center justify-center border border-cyan-400/20">
+                    <i data-lucide="file-text" class="w-5 h-5 text-cyan-400"></i>
+                </div>
+                <div class="flex items-center gap-1 px-2 py-1 bg-green-500/10 rounded-full border border-green-500/20">
+                    <i data-lucide="trending-up" class="w-3 h-3 text-green-400"></i>
+                    <span class="text-xs font-medium text-green-400">+12%</span>
+                </div>
+            </div>            <h3 class="text-2xl font-bold text-white mb-0.5">{{ stats.today_items or 0 }}</h3>
+            <p class="text-sm text-gray-500 font-medium">今日数据项</p>
+            <div class="mt-3 h-1.5 bg-dark-700 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cyan-400 to-cyan-300 rounded-full" style="width: 75%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Sources -->
+    <div class="group relative bg-gradient-to-br from-dark-800 to-dark-800/60 rounded-2xl p-5 border border-dark-600/30
+                hover:border-accent-500/30 transition-all duration-300 cursor-pointer">
+        <div class="absolute inset-0 bg-gradient-to-br from-accent-500/5 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <div class="relative">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-11 h-11 bg-accent-500/10 rounded-xl flex items-center justify-center border border-accent-500/20">
+                    <i data-lucide="rss" class="w-5 h-5 text-accent-400"></i>
+                </div>
+                <div class="flex items-center gap-1 px-2 py-1 bg-gray-500/10 rounded-full border border-gray-500/20">
+                    <i data-lucide="minus" class="w-3 h-3 text-gray-400"></i>
+                    <span class="text-xs font-medium text-gray-400">-</span>
+                </div>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-0.5">{{ stats.total_sources or 0 }}</h3>
+            <p class="text-sm text-gray-500 font-medium">活跃数据源</p>
+            <div class="mt-3 flex gap-1">
+                {% for i in range(5) %}
+                <div class="h-1.5 flex-1 bg-gradient-to-r from-accent-500 to-accent-400 rounded-full"></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Clusters -->
+    <div class="group relative bg-gradient-to-br from-dark-800 to-dark-800/60 rounded-2xl p-5 border border-dark-600/30
+                hover:border-orange-500/30 transition-all duration-300 cursor-pointer">
+        <div class="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <div class="relative">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-11 h-11 bg-orange-500/10 rounded-xl flex items-center justify-center border border-orange-500/20">
+                    <i data-lucide="git-branch" class="w-5 h-5 text-orange-400"></i>
+                </div>
+                <div class="flex items-center gap-1 px-2 py-1 bg-orange-500/10 rounded-full border border-orange-500/20">
+                    <i data-lucide="trending-up" class="w-3 h-3 text-orange-400"></i>
+                    <span class="text-xs font-medium text-orange-400">本周</span>
+                </div>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-0.5">{{ stats.active_clusters or 0 }}</h3>
+            <p class="text-sm text-gray-500 font-medium">活跃聚类</p>
+            <div class="mt-3 h-1.5 bg-dark-700 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-orange-500 to-orange-400 rounded-full" style="width: 60%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Reports -->
+    <div class="group relative bg-gradient-to-br from-dark-800 to-dark-800/60 rounded-2xl p-5 border border-dark-600/30
+                hover:border-green-500/30 transition-all duration-300 cursor-pointer">
+        <div class="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <div class="relative">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-11 h-11 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-green-400"></i>
+                </div>
+                <div class="flex items-center gap-1 px-2 py-1 bg-yellow-500/10 rounded-full border border-yellow-500/20">
+                    <i data-lucide="clock" class="w-3 h-3 text-yellow-400"></i>
+                    <span class="text-xs font-medium text-yellow-400">待处理</span>
+                </div>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-0.5">{{ stats.pending_reports or 0 }}</h3>
+            <p class="text-sm text-gray-500 font-medium">待生成报告</p>
+            <div class="mt-3 h-1.5 bg-dark-700 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-full"
+                     style="width: {{ (stats.pending_reports / 10 * 100) if stats.pending_reports else 0 }}%"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Action Shortcuts -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+    <a href="/daily"
+       class="group flex items-center gap-3 p-4 bg-dark-800/40 rounded-xl border border-dark-600/30
+              hover:bg-dark-800/80 hover:border-blue-500/40 transition-all duration-200 cursor-pointer">
+        <div class="w-10 h-10 bg-cyan-400/10 rounded-lg flex items-center justify-center border border-cyan-400/20
+                    group-hover:scale-110 transition-transform">
+            <i data-lucide="calendar" class="w-5 h-5 text-cyan-400"></i>
+        </div>
+        <div>
+            <span class="block text-sm font-medium text-gray-200 group-hover:text-white transition-colors">日报</span>
+            <span class="block text-xs text-gray-500">每日情报汇总</span>
+        </div>
+    </a>
+
+    <a href="/weekly"
+       class="group flex items-center gap-3 p-4 bg-dark-800/40 rounded-xl border border-dark-600/30
+              hover:bg-dark-800/80 hover:border-purple-500/40 transition-all duration-200 cursor-pointer">
+        <div class="w-10 h-10 bg-accent-500/10 rounded-lg flex items-center justify-center border border-accent-500/20
+                    group-hover:scale-110 transition-transform">
+            <i data-lucide="calendar-days" class="w-5 h-5 text-accent-400"></i>
+        </div>
+        <div>
+            <span class="block text-sm font-medium text-gray-200 group-hover:text-white transition-colors">周报</span>
+            <span class="block text-xs text-gray-500">周度趋势分析</span>
+        </div>
+    </a>
+
+    <a href="/topics"
+       class="group flex items-center gap-3 p-4 bg-dark-800/40 rounded-xl border border-dark-600/30
+              hover:bg-dark-800/80 hover:border-orange-500/40 transition-all duration-200 cursor-pointer">
+        <div class="w-10 h-10 bg-orange-500/10 rounded-lg flex items-center justify-center border border-orange-500/20
+                    group-hover:scale-110 transition-transform">
+            <i data-lucide="target" class="w-5 h-5 text-orange-400"></i>
+        </div>
+        <div>
+            <span class="block text-sm font-medium text-gray-200 group-hover:text-white transition-colors">专题</span>
+            <span class="block text-xs text-gray-500">深度专题报告</span>
+        </div>
+    </a>
+
+    <a href="/search"
+       class="group flex items-center gap-3 p-4 bg-dark-800/40 rounded-xl border border-dark-600/30
+              hover:bg-dark-800/80 hover:border-green-500/40 transition-all duration-200 cursor-pointer">
+        <div class="w-10 h-10 bg-green-500/10 rounded-lg flex items-center justify-center border border-green-500/20
+                    group-hover:scale-110 transition-transform">
+            <i data-lucide="search" class="w-5 h-5 text-green-400"></i>
+        </div>
+        <div>
+            <span class="block text-sm font-medium text-gray-200 group-hover:text-white transition-colors">全文检索</span>
+            <span class="block text-xs text-gray-500">智能内容搜索</span>
+        </div>
+    </a>
+</div>
+
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Hot Clusters -->
+    <div class="lg:col-span-2 bg-dark-800/40 rounded-2xl border border-dark-600/30 overflow-hidden">
+        <div class="px-5 py-4 border-b border-dark-600/30 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-orange-500/10 rounded-lg flex items-center justify-center">
+                    <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                </div>
+                <h3 class="font-semibold text-lg">热点聚类</h3>
+            </div>
+            <a href="/clusters" class="text-sm text-cyan-400 hover:text-blue-300 flex items-center gap-1 transition-colors">
+                查看全部
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+
+        <div class="p-5 space-y-3">
+            {% if hot_clusters %}
+            {% for cluster in hot_clusters %}
+            <div class="group bg-dark-700/30 rounded-xl p-4 border border-dark-600/20 hover:border-dark-500/40 transition-all cursor-pointer">
+                <div class="flex items-start justify-between gap-4 mb-3">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-semibold text-base text-gray-100 group-hover:text-cyan-400 transition-colors truncate">
+                            {{ cluster.title }}
+                        </h4>
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            {% for keyword in cluster.keywords[:5] %}
+                            <span class="px-2 py-0.5 bg-dark-600/50 text-gray-400 text-xs rounded-md border border-dark-600/30">{{ keyword }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        {% if cluster.change_marker == 'NEW' %}
+                        <span class="px-2 py-0.5 bg-green-500/10 text-green-400 text-xs rounded-md font-medium border border-green-500/20">NEW</span>
+                        {% elif cluster.change_marker == 'UP' %}
+                        <span class="px-2 py-0.5 bg-red-500/10 text-red-400 text-xs rounded-md font-medium border border-red-500/20">HOT</span>
+                        {% endif %}
+                        <span class="text-xl font-bold {{ cluster.heat_score | heat_color }}">{{ cluster.heat_score | number(0) }}</span>
+                    </div>
+                </div>
+
+                <!-- Heat Bar -->
+                <div class="mb-3">
+                    <div class="h-1.5 bg-dark-600 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 rounded-full"
+                             style="width: {{ (cluster.heat_score / 100 * 100) | default(50) }}%"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-4 text-gray-500">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            {{ cluster.item_count }} 条相关
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                            {{ cluster.time_ago or '2小时前' }}
+                        </span>
+                    </div>
+                    <a href="/api/clusters/{{ cluster.id }}" target="_blank"
+                       class="text-cyan-400 hover:text-blue-300 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-sm">
+                        详情
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-center py-12 text-gray-500">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-dark-700/50 flex items-center justify-center">
+                    <i data-lucide="inbox" class="w-8 h-8 opacity-50"></i>
+                </div>
+                <p class="text-base mb-1">暂无热点聚类数据</p>
+                <p class="text-sm text-gray-600">开始采集数据后将自动生成聚类分析</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Reports -->
+    <div class="bg-dark-800/40 rounded-2xl border border-dark-600/30 overflow-hidden">
+        <div class="px-5 py-4 border-b border-dark-600/30 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-cyan-400/10 rounded-lg flex items-center justify-center">
+                    <i data-lucide="file-text" class="w-4 h-4 text-cyan-400"></i>
+                </div>
+                <h3 class="font-semibold text-lg">最近报告</h3>
+            </div>
+            <a href="/reports" class="text-sm text-cyan-400 hover:text-blue-300 transition-colors">全部</a>
+        </div>
+
+        <div class="p-4 space-y-2">
+            {% if recent_reports %}
+            {% for report in recent_reports %}
+            <a href="/reports/{{ report.id }}" class="group flex items-center gap-3 p-3 rounded-xl hover:bg-dark-700/40 transition-all border border-transparent hover:border-dark-600/30 cursor-pointer">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0
+                            {% if report.type == 'daily' %}bg-cyan-400/10 border border-cyan-400/20
+                            {% elif report.type == 'weekly' %}bg-accent-500/10 border border-accent-500/20
+                            {% else %}bg-orange-500/10 border border-orange-500/20{% endif %}">
+                    <i data-lucide="{% if report.type == 'daily' %}calendar{% elif report.type == 'weekly' %}calendar-days{% else %}target{% endif %}"
+                       class="w-4 h-4 {% if report.type == 'daily' %}text-cyan-400{% elif report.type == 'weekly' %}text-accent-400{% else %}text-orange-400{% endif %}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h4 class="font-medium text-sm text-gray-200 group-hover:text-cyan-400 transition-colors truncate">
+                        {{ report.title }}
+                    </h4>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ report.created_at | datetime('%m-%d %H:%M') }}</p>
+                </div>
+                <span class="px-2 py-0.5 text-xs rounded-md flex-shrink-0 font-medium
+                            {% if report.status == 'completed' %}bg-green-500/10 text-green-400 border border-green-500/20
+                            {% elif report.status == 'generating' %}bg-yellow-500/10 text-yellow-400 border border-yellow-500/20
+                            {% else %}bg-gray-500/10 text-gray-400 border border-gray-500/20{% endif %}">
+                    {{ report.status }}
+                </span>
+            </a>
+            {% endfor %}
+            {% else %}
+            <div class="text-center py-8 text-gray-500">
+                <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-dark-700/50 flex items-center justify-center">
+                    <i data-lucide="file-x" class="w-6 h-6 opacity-50"></i>
+                </div>
+                <p class="mb-3 text-sm">暂无报告</p>
+                <button onclick="generateReport()"
+                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors text-sm font-medium">
+                    生成第一份报告
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Quick Action -->
+        <div class="p-4 border-t border-dark-600/30">
+            <button onclick="generateReport()"
+                    class="w-full flex items-center justify-center gap-2 px-4 py-3
+                           bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500
+                           rounded-xl transition-all font-medium text-sm shadow-lg shadow-blue-600/20">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>生成新报告</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Weekly Overview -->
+<div class="mt-6 bg-dark-800/40 rounded-2xl border border-dark-600/30 p-5">
+    <div class="flex items-center gap-2 mb-4">
+        <div class="w-8 h-8 bg-accent-500/10 rounded-lg flex items-center justify-center">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-accent-400"></i>
+        </div>
+        <h3 class="font-semibold text-lg">本周概览</h3>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="text-center p-4 bg-dark-700/30 rounded-xl border border-dark-600/30 hover:border-cyan-400/30 transition-colors group cursor-pointer">
+            <p class="text-2xl font-bold text-cyan-400 mb-1">{{ current_week or '10' }}</p>
+            <p class="text-sm text-gray-500 group-hover:text-gray-400 transition-colors">当前周</p>
+        </div>
+
+        <div class="text-center p-4 bg-dark-700/30 rounded-xl border border-dark-600/30 hover:border-accent-500/30 transition-colors group cursor-pointer">
+            <p class="text-2xl font-bold text-accent-400 mb-1">{{ hot_clusters | length or 0 }}</p>
+            <p class="text-sm text-gray-500 group-hover:text-gray-400 transition-colors">热点话题</p>
+        </div>
+
+        <div class="text-center p-4 bg-dark-700/30 rounded-xl border border-dark-600/30 hover:border-orange-500/30 transition-colors group cursor-pointer">
+            <p class="text-2xl font-bold text-orange-400 mb-1">{{ stats.total_sources or 0 }}</p>
+            <p class="text-sm text-gray-500 group-hover:text-gray-400 transition-colors">活跃来源</p>
+        </div>
+
+        <div class="text-center p-4 bg-dark-700/30 rounded-xl border border-dark-600/30 hover:border-green-500/30 transition-colors group cursor-pointer">
+            <p class="text-2xl font-bold text-green-400 mb-1">{{ recent_reports | length or 0 }}</p>
+            <p class="text-sm text-gray-500 group-hover:text-gray-400 transition-colors">已生成报告</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

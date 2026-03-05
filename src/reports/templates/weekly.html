@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- 本周概览 -->
+{% for section in report.sections %}
+{% if section.section_type == 'overview' %}
+<section class="overview-section">
+    <h2 class="section-title">📊 本周概览</h2>
+    <div class="overview-stats">
+        {% set stats = section.content.get('statistics', {}) %}
+        <div class="overview-item">
+            <span class="overview-value">{{ stats.get('total_clusters', 0) }}</span>
+            <span class="overview-label">热点话题</span>
+        </div>
+        <div class="overview-item">
+            <span class="overview-value">{{ stats.get('total_items', 0) }}</span>
+            <span class="overview-label">情报条目</span>
+        </div>
+        <div class="overview-item">
+            <span class="overview-value">{{ "%.1f"|format(stats.get('avg_heat_score', 0)) }}</span>
+            <span class="overview-label">平均热度</span>
+        </div>
+    </div>
+
+    {% set insights = section.content.get('key_insights', []) %}
+    {% if insights %}
+    <div class="insights-section">
+        <h3>💡 关键洞察</h3>
+        <div class="insights-list">
+            {% for insight in insights[:5] %}
+            <div class="insight-item importance-{{ insight.get('importance', 'medium') }}">
+                {% if insight.get('importance') == 'high' %}🔴{% elif insight.get('importance') == 'critical' %}⚠️{% else %}💡{% endif %}
+                {{ insight.get('content', '') }}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+{% endfor %}
+
+<!-- 热点话题 TOP10 -->
+{% for section in report.sections %}
+{% if section.section_type == 'hot_topics' %}
+<section class="hot-topics-section">
+    <div class="section-header">
+        <h2 class="section-title">🔥 {{ section.title }}</h2>
+    </div>
+
+    <div class="topics-table-wrapper">
+        <table class="topics-table">
+            <thead>
+                <tr>
+                    <th class="col-rank">排名</th>
+                    <th class="col-topic">话题</th>
+                    <th class="col-heat">热度</th>
+                    <th class="col-change">变化</th>
+                    <th class="col-dims">维度</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in section.content.get('items', [])[:10] %}
+                {% set metadata = item.get('metadata', {}) %}
+                <tr class="{% if loop.index <= 3 %}top-{{ loop.index }}{% endif %}">
+                    <td class="col-rank">
+                        {% if loop.index <= 3 %}
+                        <span class="rank-badge rank-{{ loop.index }}">{{ loop.index }}</span>
+                        {% else %}
+                        {{ loop.index }}
+                        {% endif %}
+                    </td>
+                    <td class="col-topic">
+                        <div class="topic-title">{{ item.get('title', 'Untitled') }}</div>
+                        <div class="topic-summary">{{ item.get('summary', '')[:60] }}...</div>
+                    </td>
+                    <td class="col-heat">
+                        <div class="heat-cell">
+                            <span class="heat-number">{{ "%.1f"|format(item.get('heat_score', 0)) }}</span>
+                            <div class="heat-bar-mini">
+                                <div class="heat-fill" style="width: {{ min(item.get('heat_score', 0), 100) }}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="col-change">
+                        {% set change = metadata.get('change_marker', '-') %}
+                        <span class="change-badge change-{{ change }}">
+                            {% if change == 'NEW' %}🆕 新增
+                            {% elif change == 'UP' %}📈 上升
+                            {% elif change == 'DOWN' %}📉 下降
+                            {% elif change == 'DELTA' %}🔄 变化
+                            {% else %}-{% endif %}
+                        </span>
+                    </td>
+                    <td class="col-dims">
+                        {% for dim in item.get('dimensions', [])[:2] %}
+                        {% set tag = dimension_tags.get(dim) %}
+                        {% if tag %}
+                        <span class="dim-badge" style="color: {{ tag.color }}; background: {{ tag.bg_color }}">
+                            {{ tag.name }}
+                        </span>
+                        {% endif %}
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 重点话题卡片 -->
+    <div class="featured-topics">
+        <h3>⭐ 重点话题</h3>
+        <div class="featured-grid">
+            {% for item in section.content.get('items', [])[:3] %}
+            <div class="featured-card">
+                <div class="featured-header">
+                    <h4>{{ item.get('title', 'Untitled') }}</h4>
+                    <span class="featured-heat">{{ "%.1f"|format(item.get('heat_score', 0)) }}</span>
+                </div>
+                <p>{{ item.get('summary', '') }}</p>
+                {% set metadata = item.get('metadata', {}) %}
+                {% set competitors = metadata.get('mentioned_competitors', []) %}
+                {% if competitors %}
+                <div class="featured-meta">
+                    🎯 {{ competitors|join(', ') }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+
+<!-- 竞品分析 -->
+{% for section in report.sections %}
+{% if section.section_type == 'competitor_analysis' %}
+<section class="competitor-section">
+    <div class="section-header">
+        <h2 class="section-title">🎯 {{ section.title }}</h2>
+        {% set competitors = section.content.get('competitors', []) %}
+        {% if competitors %}
+        <div class="competitor-tags">
+            {% for comp in competitors %}
+            <span class="competitor-tag">{{ comp }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="competitor-cards">
+        {% for item in section.content.get('items', []) %}
+        <article class="content-card competitor-card">
+            <div class="card-header">
+                <h3 class="card-title">{{ item.get('title', 'Untitled') }}</h3>
+                <div class="heat-badge">{{ "%.1f"|format(item.get('heat_score', 0)) }}</div>
+            </div>
+            <p class="card-summary">{{ item.get('summary', '') }}</p>
+
+            {% set metadata = item.get('metadata', {}) %}
+            {% set mentioned = metadata.get('mentioned_competitors', []) %}
+            {% set products = metadata.get('mentioned_products', []) %}
+
+            <div class="card-mentions">
+                {% if mentioned %}
+                <div class="mention-group">
+                    <span class="mention-label">🎯 竞品:</span>
+                    {% for m in mentioned %}
+                    <span class="mention-tag">{{ m }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if products %}
+                <div class="mention-group">
+                    <span class="mention-label">🎮 产品:</span>
+                    {% for p in products %}
+                    <span class="mention-tag product">{{ p }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+
+<!-- 趋势变化 -->
+{% for section in report.sections %}
+{% if section.section_type == 'trending' %}
+<section class="trending-section">
+    <div class="section-header">
+        <h2 class="section-title">📈 {{ section.title }}</h2>
+        <div class="trending-stats">
+            <span class="trend-stat new">🆕 新增 {{ section.content.get('new_count', 0) }}</span>
+            <span class="trend-stat up">📈 上升 {{ section.content.get('up_count', 0) }}</span>
+        </div>
+    </div>
+
+    <div class="trending-cards">
+        {% for item in section.content.get('items', []) %}
+        {% set metadata = item.get('metadata', {}) %}
+        {% set change = metadata.get('change_marker', '') %}
+        <article class="content-card trending-card change-{{ change }}">
+            <div class="trending-indicator">
+                {% if change == 'NEW' %}🆕
+                {% elif change == 'UP' %}📈
+                {% elif change == 'DOWN' %}📉
+                {% else %}🔄
+                {% endif %}
+            </div>
+            <div class="trending-content">
+                <h3 class="card-title">{{ item.get('title', 'Untitled') }}</h3>
+                <p class="card-summary">{{ item.get('summary', '') }}</p>
+                <div class="trending-meta">
+                    <span class="heat">🔥 {{ "%.1f"|format(item.get('heat_score', 0)) }}</span>
+                    {% set ratio = metadata.get('heat_change_ratio') %}
+                    {% if ratio %}
+                    <span class="change-ratio {% if ratio > 0 %}positive{% else %}negative{% endif %}">
+                        {% if ratio > 0 %}+{% endif %}{{ "%.1f"|format(ratio * 100) }}%
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// 证据链折叠/展开
+function toggleEvidence(btn) {
+    const list = btn.nextElementSibling;
+    const icon = btn.querySelector('.toggle-icon');
+
+    if (list.style.display === 'none') {
+        list.style.display = 'block';
+        icon.textContent = '📂';
+    } else {
+        list.style.display = 'none';
+        icon.textContent = '📁';
+    }
+}
+</script>
+{% endblock %}

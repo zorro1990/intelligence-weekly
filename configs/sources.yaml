@@ -1,0 +1,272 @@
+# 情报周报系统 - 数据源配置
+# 位置: /Users/zorro/Desktop/4399/情报调研/configs/sources.yaml
+#
+# 说明:
+# - 支持配置多个数据源
+# - 每个数据源需要指定 type，对应 src/readers/ 下的读取器
+# - 敏感信息使用 ${ENV_VAR} 格式，从环境变量读取
+
+# ==================== 数据源列表 ====================
+sources:
+  # ------------------ TrendRadar 采集底座 ------------------
+  - name: "trendradar_main"
+    type: "trendradar"
+    enabled: true
+    base_dir: "${TRENDRADAR_BASE_DIR:-/Users/zorro/TrendRadar/output}"
+
+    # 连接配置
+    connection:
+      api_endpoint: "${TRENDRADAR_API_ENDPOINT}"
+      api_key: "${TRENDRADAR_API_KEY}"
+      api_version: "v1"
+      timeout: 30
+
+    # 采集配置
+    collection:
+      # 采集的数据类型
+      content_types:
+        - "news"
+        - "blog"
+        - "social"
+        - "forum"
+
+      # 关键词过滤（只采集包含这些关键词的内容）
+      include_keywords:
+        - "游戏"
+        - "手游"
+        - "网游"
+        - "电竞"
+        - "元宇宙"
+        - "AI游戏"
+
+      # 排除关键词
+      exclude_keywords:
+        - "外挂"
+        - "私服"
+        - "赌博"
+
+      # 来源域名过滤
+      allowed_domains: []
+      blocked_domains:
+        - "*.spam-site.com"
+
+      # 时间范围（相对于当前时间）
+      lookback_hours: 48
+
+      # 单次最大采集数量
+      max_items_per_fetch: 500
+
+    # 数据质量权重
+    quality:
+      source_weight: 1.5          # TrendRadar 数据权重较高
+      trust_level: "high"
+
+    # 采集调度
+    schedule:
+      enabled: true
+      interval_minutes: 30
+
+  # ------------------ RSS 订阅源 ------------------
+  - name: "rss_gaming_news"
+    type: "rss"
+    enabled: true
+
+    connection:
+      feeds:
+        - name: "GameIndustry.biz"
+          url: "https://www.gamesindustry.biz/feed"
+          weight: 1.2
+          category: "market"
+
+        - name: "GameDeveloper"
+          url: "https://www.gamedeveloper.com/rss.xml"
+          weight: 1.1
+          category: "tech"
+
+        - name: "GameSpot"
+          url: "https://www.gamespot.com/feeds/mashup/"
+          weight: 1.0
+          category: "competitor"
+
+        - name: "PC Gamer"
+          url: "https://www.pcgamer.com/rss/"
+          weight: 1.0
+          category: "competitor"
+
+        - name: "PocketGamer.biz"
+          url: "https://www.pocketgamer.biz/rss/"
+          weight: 1.1
+          category: "market"
+
+        - name: "MobileGamer.biz"
+          url: "https://mobilegamer.biz/feed/"
+          weight: 1.0
+          category: "market"
+
+        - name: "Eurogamer"
+          url: "https://www.eurogamer.net/feed"
+          weight: 0.9
+          category: "sentiment"
+
+        - name: "Rock Paper Shotgun"
+          url: "https://www.rockpapershotgun.com/feed"
+          weight: 0.9
+          category: "sentiment"
+
+        - name: "OpenAI News"
+          url: "https://openai.com/news/rss.xml"
+          weight: 0.9
+          category: "tech"
+
+        - name: "DeepMind Blog"
+          url: "https://deepmind.google/blog/rss.xml"
+          weight: 0.9
+          category: "tech"
+
+        - name: "MIT Technology Review"
+          url: "https://www.technologyreview.com/feed/"
+          weight: 0.9
+          category: "tech"
+
+        - name: "Android Developers Blog"
+          url: "https://android-developers.googleblog.com/feeds/posts/default?alt=rss"
+          weight: 0.8
+          category: "tech"
+
+        - name: "Apple Developer News"
+          url: "https://developer.apple.com/news/rss/news.rss"
+          weight: 0.8
+          category: "tech"
+
+        - name: "CMA UK News"
+          url: "https://www.gov.uk/government/organisations/competition-and-markets-authority.atom"
+          weight: 0.8
+          category: "policy"
+
+        - name: "EU Commission Press"
+          url: "https://ec.europa.eu/commission/presscorner/api/rss"
+          weight: 0.7
+          category: "policy"
+
+    collection:
+      include_keywords: []
+      exclude_keywords: []
+      max_items_per_fetch: 40
+      max_total_items_per_run: 300
+      min_entry_date_fresh_days: 30
+
+    quality:
+      source_weight: 1.0
+      trust_level: "medium"
+
+    schedule:
+      enabled: true
+      interval_minutes: 60
+
+  # ------------------ 通用 API 源（示例：Steam 新闻）------------------
+  - name: "steam_news"
+    type: "api"
+    enabled: false              # 默认禁用，按需开启
+
+    connection:
+      api_endpoint: "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/"
+      api_key: ""               # Steam API 不需要 key
+      timeout: 30
+
+    collection:
+      # Steam App ID 列表（需要监控的游戏）
+      app_ids:
+        - 730                    # CS2
+        - 440                    # TF2
+        - 570                    # Dota 2
+        - 578080                 # PUBG
+
+      max_items_per_fetch: 50
+
+    quality:
+      source_weight: 1.2
+      trust_level: "high"
+
+    schedule:
+      enabled: true
+      interval_minutes: 120
+
+  # ------------------ 社交媒体监控（示例配置）------------------
+  - name: "weibo_gaming"
+    type: "api"
+    enabled: false
+
+    connection:
+      api_endpoint: "${WEIBO_API_ENDPOINT}"
+      api_key: "${WEIBO_API_KEY}"
+      api_secret: "${WEIBO_API_SECRET}"
+
+    collection:
+      # 监控的话题/超话
+      topics:
+        - "游戏行业"
+        - "手游推荐"
+        - "电竞赛事"
+
+      # 监控的账号
+      accounts: []
+
+      max_items_per_fetch: 200
+
+    quality:
+      source_weight: 0.8          # 社交媒体权重略低
+      trust_level: "low"
+
+    schedule:
+      enabled: true
+      interval_minutes: 15
+
+# ==================== 数据源通用配置 ====================
+defaults:
+  # 默认采集配置
+  collection:
+    lookback_hours: 24
+    max_items_per_fetch: 100
+
+  # 默认质量配置
+  quality:
+    source_weight: 1.0
+    trust_level: "medium"
+
+  # 默认调度配置
+  schedule:
+    enabled: true
+    interval_minutes: 60
+
+  # 失败重试配置
+  retry:
+    max_attempts: 3
+    backoff_factor: 2           # 指数退避基数（秒）
+    max_backoff_seconds: 60
+
+# ==================== 数据源分组 ====================
+groups:
+  # 高优先级源（用于日报）
+  high_priority:
+    - "trendradar_main"
+    - "rss_gaming_news"
+
+  # 中优先级源（用于周报）
+  medium_priority:
+    - "steam_news"
+
+  # 低优先级源（辅助参考）
+  low_priority:
+    - "weibo_gaming"
+
+# ==================== 数据源健康检查 ====================
+health_check:
+  enabled: true
+  interval_minutes: 5
+  timeout_seconds: 10
+
+  # 告警阈值
+  thresholds:
+    error_rate: 0.1             # 错误率超过 10% 告警
+    latency_ms: 5000            # 延迟超过 5s 告警
+    consecutive_failures: 3     # 连续失败 3 次告警

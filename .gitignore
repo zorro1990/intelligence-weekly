@@ -1,0 +1,121 @@
+# ============================================
+# 情报周报系统 - Git忽略配置
+# ============================================
+
+# ==================== 敏感配置文件 ====================
+.env
+.env.local
+.env.production
+.env.*.local
+secrets.yaml
+secrets.yml
+
+# ==================== Python ====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ==================== 虚拟环境 ====================
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv
+
+# ==================== IDE ====================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+.vs/
+*.sublime-project
+*.sublime-workspace
+
+# ==================== 测试 ====================
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+htmlcov/
+
+# ==================== 数据文件 ====================
+# 数据库文件
+data/db/*.db
+!data/db/.gitkeep
+
+# 日志文件
+data/logs/*.log
+!data/logs/.gitkeep
+data/logs/*.log.*
+
+# 缓存文件
+data/cache/
+!data/cache/.gitkeep
+
+# 输出文件
+output/reports/*
+!output/reports/.gitkeep
+output/exports/*
+!output/exports/.gitkeep
+
+# 模型缓存
+models/cache/
+!models/cache/.gitkeep
+
+# ==================== Docker ====================
+.dockerignore.docker/
+
+# ==================== 其他 ====================
+*.log
+*.bak
+*.tmp
+*.temp
+*.pid
+*.seed
+*.pid.lock
+
+# 本地配置文件 (覆盖默认配置)
+config.local.yaml
+config.local.yml
+configs/*.local.yaml
+configs/*.local.yml
+
+# 证书文件
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+
+# 备份文件
+backups/
+*.backup
+*.dump

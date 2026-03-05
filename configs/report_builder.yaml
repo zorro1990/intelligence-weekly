@@ -1,0 +1,326 @@
+# 情报周报系统 - 主配置文件
+# 位置: /Users/zorro/Desktop/4399/情报调研/configs/report_builder.yaml
+
+# ==================== 应用基础配置 ====================
+app:
+  name: "情报周报系统"
+  version: "1.0.0"
+  debug: false
+  timezone: "Asia/Shanghai"
+
+  # 公司/团队信息
+  company:
+    name: "游戏公司"
+    department: "市场情报部"
+    logo_url: ""
+
+  # 数据保留策略
+  retention:
+    raw_items_days: 90          # 原始数据保留天数
+    clean_items_days: 180       # 清洗数据保留天数
+    reports_days: 365           # 报告保留天数
+    auto_cleanup: true          # 自动清理开关
+
+# ==================== 存储配置 ====================
+storage:
+  # SQLite 数据库配置
+  database:
+    path: "data/db/intelligence.db"
+    timeout: 30
+    check_same_thread: false
+
+  # FTS5 全文搜索配置
+  fts:
+    enabled: true
+    tokenizer: "porter"         # 分词器: simple/porter/unicode61
+
+  # 缓存配置
+  cache:
+    embeddings_dir: "data/cache/embeddings"
+    llm_responses_dir: "data/cache/llm_responses"
+    max_cache_size_mb: 1024
+
+# ==================== LLM 配置 ====================
+llm:
+  # 默认使用的模型
+  default_model: "minimax-m2.5"
+
+  # 模型配置列表（litellm 格式）
+  models:
+    # MiniMax 系列（OpenAI 兼容接口）
+    minimax-m2.5:
+      model: "openai/MiniMax-M2.5"
+      api_key: "${MINIMAX_API_KEY}"
+      api_base: "${MINIMAX_BASE_URL:-https://api.minimaxi.com/v1}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 60
+
+    minimax-m2.1-coding:
+      model: "openai/MiniMax-M2.1"
+      api_key: "${MINIMAX_API_KEY}"
+      api_base: "${MINIMAX_BASE_URL:-https://api.minimaxi.com/v1}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 60
+
+    # OpenAI 系列
+    gpt-4o:
+      model: "openai/gpt-4o"
+      api_key: "${OPENAI_API_KEY}"
+      temperature: 0.3
+      max_tokens: 4000
+      timeout: 60
+
+    gpt-4o-mini:
+      model: "openai/gpt-4o-mini"
+      api_key: "${OPENAI_API_KEY}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 30
+
+    # Anthropic Claude 系列
+    claude-3-opus:
+      model: "anthropic/claude-3-opus-20240229"
+      api_key: "${ANTHROPIC_API_KEY}"
+      temperature: 0.3
+      max_tokens: 4000
+      timeout: 60
+
+    claude-3-sonnet:
+      model: "anthropic/claude-3-sonnet-20240229"
+      api_key: "${ANTHROPIC_API_KEY}"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 30
+
+    # 本地模型（通过 Ollama）
+    local-llama:
+      model: "ollama/llama3.1"
+      api_base: "http://localhost:11434"
+      temperature: 0.3
+      max_tokens: 2000
+      timeout: 120
+
+  # 降级策略
+  fallback:
+    enabled: true
+    order: ["minimax-m2.5", "minimax-m2.1-coding", "gpt-4o-mini", "claude-3-sonnet", "local-llama"]
+    max_retries: 3
+    retry_delay_seconds: 2
+
+  # 批处理配置
+  batch:
+    max_concurrency: 5          # 最大并发数
+    batch_size: 10              # 每批处理数量
+    rate_limit_per_minute: 60   # 速率限制
+
+  # 缓存配置
+  cache:
+    enabled: true
+    ttl_hours: 24               # 缓存有效期
+
+# ==================== 聚类配置 ====================
+clustering:
+  # 默认算法
+  default_algorithm: "kmeans"
+
+  # 算法参数
+  algorithms:
+    kmeans:
+      n_clusters: 6
+      random_state: 42
+
+    keyword:
+      min_cluster_size: 2
+
+  # Embedding 配置
+  embedding:
+    provider: "local"           # local/api
+    model: "BAAI/bge-small-zh-v1.5"  # 本地模型路径或API模型名
+    api_endpoint: ""            # 如使用API
+    api_key: ""
+    batch_size: 32
+    device: "auto"              # auto/cpu/cuda
+    normalize: true
+
+  # 热度计算权重
+  heat_weights:
+    recency: 0.4                # 时效性权重
+    volume: 0.3                 # 数量权重
+    source_weight: 0.2          # 来源权重
+    engagement: 0.1             # 互动权重（如有）
+
+# ==================== 报告配置 ====================
+reports:
+  # 输出目录
+  output_dir: "output/reports"
+
+  # 报告类型配置
+  types:
+    daily:
+      name: "情报日报"
+      schedule: "0 9 * * *"     # 每天 9:00
+      time_window_hours: 24     # 时间窗口
+      max_clusters: 15          # 最大聚类数
+      min_heat_score: 0.3       # 最小热度阈值
+      template: "daily"
+
+    weekly:
+      name: "情报周报"
+      schedule: "0 9 * * 1"     # 每周一 9:00
+      time_window_hours: 168    # 7天
+      max_clusters: 30
+      min_heat_score: 0.2
+      template: "weekly"
+      sections:
+        - "overview"           # 概览
+        - "hot_topics"         # 热点话题
+        - "competitor_updates" # 竞品动态
+        - "market_trends"      # 市场趋势
+        - "risk_alerts"        # 风险预警
+
+    topic:
+      name: "专题报告"
+      schedule: ""              # 手动触发
+      time_window_hours: 720    # 30天（可配置）
+      max_clusters: 50
+      min_heat_score: 0.1
+      template: "topic"
+
+  # 模板配置
+  templates:
+    markdown:
+      enabled: true
+      file_extension: ".md"
+      encoding: "utf-8"
+
+    html:
+      enabled: true
+      file_extension: ".html"
+      encoding: "utf-8"
+      include_css: true
+      include_js: true
+      responsive: true
+
+  # 内容配置
+  content:
+    max_summary_length: 500     # 摘要最大长度
+    max_insights_per_cluster: 5 # 每聚类最大洞察数
+    include_raw_links: true     # 包含原始链接
+    include_heat_chart: true    # 包含热度图表
+    language: "zh-CN"           # 报告语言
+
+# ==================== 数据处理配置 ====================
+processing:
+  # 去重配置
+  deduplication:
+    enabled: true
+    algorithm: "simhash"
+    threshold: 0.85             # 相似度阈值
+
+  # 质量评分配置
+  quality:
+    min_score: 0.3              # 最低质量分
+    min_content_length: 100     # 最小内容长度
+    min_title_length: 5         # 最小标题长度
+
+    # 评分权重
+    weights:
+      content_length: 0.3
+      source_weight: 0.25
+      freshness: 0.25
+      completeness: 0.2
+
+  # 关键词提取
+  keywords:
+    enabled: true
+    algorithm: "tfidf"          # tfidf/text_rank
+    top_k: 10
+    min_length: 2
+    max_length: 10
+
+# ==================== 调度配置 ====================
+scheduler:
+  enabled: true
+  timezone: "Asia/Shanghai"
+
+  # 数据采集任务
+  collection:
+    enabled: true
+    interval_minutes: 30        # 每30分钟采集一次
+    retry_attempts: 3
+
+  # 报告生成任务
+  report_generation:
+    enabled: true
+    concurrent: false           # 是否允许并发生成
+
+  # 清理任务
+  cleanup:
+    enabled: true
+    schedule: "0 2 * * *"       # 每天凌晨2点执行
+
+# ==================== 通知配置 ====================
+notifications:
+  # 邮件通知
+  email:
+    enabled: false
+    smtp_host: ""
+    smtp_port: 587
+    smtp_user: ""
+    smtp_password: "${SMTP_PASSWORD}"
+    from_address: ""
+    to_addresses: []
+
+  # Webhook 通知（企业微信/钉钉/飞书）
+  webhook:
+    enabled: false
+    type: "wechat"              # wechat/dingtalk/feishu
+    url: ""
+    secret: ""
+
+  # 报告生成完成通知
+  on_report_complete: true
+  on_error: true
+
+# ==================== 监控配置 ====================
+monitoring:
+  # 日志配置
+  logging:
+    level: "INFO"               # DEBUG/INFO/WARNING/ERROR
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    file: "data/logs/app.log"
+    max_bytes: 10485760         # 10MB
+    backup_count: 5
+
+  # 指标收集
+  metrics:
+    enabled: true
+    backend: "prometheus"       # prometheus/statsd
+    port: 9090
+
+  # 健康检查
+  health_check:
+    enabled: true
+    interval_seconds: 60
+    endpoints:
+      - "database"
+      - "llm"
+      - "sources"
+
+# ==================== 安全配置 ====================
+security:
+  # API 密钥管理
+  api_keys:
+    storage: "env"              # env/vault/file
+
+  # 数据脱敏
+  data_masking:
+    enabled: false
+    sensitive_fields: []
+
+  # 访问控制
+  access_control:
+    enabled: false
+    whitelist_ips: []

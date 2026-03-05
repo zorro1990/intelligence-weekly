@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Floating Report Header -->
+<div class="sticky top-0 z-30 -mx-4 lg:-mx-6 px-4 lg:px-6 py-4 glass-header border-b border-dark-600/30 mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <a href="/reports"
+               class="p-2.5 rounded-xl hover:bg-dark-700/50 transition-colors bg-dark-800/50 border border-dark-600/30 cursor-pointer"
+               title="返回报告列表">
+                <i data-lucide="arrow-left" class="w-5 h-5 text-gray-400"></i>
+            </a>
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded-lg text-xs font-medium
+                        {% if report.type == 'daily' %}bg-cyan-400/10 text-cyan-400 border border-cyan-400/20
+                        {% elif report.type == 'weekly' %}bg-accent-500/10 text-accent-400 border border-accent-500/20
+                        {% else %}bg-orange-500/10 text-orange-400 border border-orange-500/20{% endif %}">
+                        {% if report.type == 'daily' %}日报
+                        {% elif report.type == 'weekly' %}周报
+                        {% else %}专题{% endif %}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-lg text-xs font-medium
+                        {% if report.status == 'completed' %}bg-green-500/10 text-green-400 border border-green-500/20
+                        {% elif report.status == 'generating' %}bg-yellow-500/10 text-yellow-400 border border-yellow-500/20
+                        {% else %}bg-red-500/10 text-red-400 border border-red-500/20{% endif %}">
+                        {{ report.status }}
+                    </span>
+                </div>
+                <h1 class="text-base lg:text-lg font-bold text-gray-100 line-clamp-1">{{ report.title }}</h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            {% if has_html %}
+            <a href="/api/reports/{{ report.id }}/download?format=html"
+               class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-blue-400
+                      rounded-xl transition-all font-medium text-sm shadow-lg shadow-cyan-400/20 cursor-pointer"
+               download>
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>HTML</span>
+            </a>
+            {% endif %}
+            {% if has_markdown %}
+            <a href="/api/reports/{{ report.id }}/download?format=markdown"
+               class="flex items-center gap-2 px-4 py-2.5 bg-dark-800/80 hover:bg-dark-700 text-gray-300
+                      border border-dark-600/50 rounded-xl transition-all text-sm cursor-pointer"
+               download>
+                <i data-lucide="file-markdown" class="w-4 h-4"></i>
+                <span>Markdown</span>
+            </a>
+            {% endif %}
+            <button onclick="window.print()"
+                    class="p-2.5 rounded-xl text-gray-400 hover:text-gray-200 hover:bg-dark-700/50 transition-colors cursor-pointer"
+                    title="打印">
+                <i data-lucide="printer" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Report Metadata -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    <div class="bg-dark-800/40 rounded-xl p-4 border border-dark-600/30">
+        <p class="text-xs text-gray-500 mb-1 flex items-center gap-1">
+            <i data-lucide="calendar-range" class="w-3 h-3"></i>
+            报告周期
+        </p>
+        <p class="text-sm font-medium text-gray-300">{{ report.period }}</p>
+    </div>
+    <div class="bg-dark-800/40 rounded-xl p-4 border border-dark-600/30">
+        <p class="text-xs text-gray-500 mb-1 flex items-center gap-1">
+            <i data-lucide="clock" class="w-3 h-3"></i>
+            生成时间
+        </p>
+        <p class="text-sm font-medium text-gray-300">{{ report.created_at | datetime('%Y-%m-%d %H:%M') }}</p>
+    </div>
+    <div class="bg-dark-800/40 rounded-xl p-4 border border-dark-600/30">
+        <p class="text-xs text-gray-500 mb-1 flex items-center gap-1">
+            <i data-lucide="database" class="w-3 h-3"></i>
+            数据条目
+        </p>
+        <p class="text-sm font-medium text-gray-300">{{ report.stats.total_items if report.stats else '-' }}</p>
+    </div>
+    <div class="bg-dark-800/40 rounded-xl p-4 border border-dark-600/30">
+        <p class="text-xs text-gray-500 mb-1 flex items-center gap-1">
+            <i data-lucide="git-branch" class="w-3 h-3"></i>
+            聚类数量
+        </p>
+        <p class="text-sm font-medium text-gray-300">{{ report.stats.total_clusters if report.stats else '-' }}</p>
+    </div>
+</div>
+
+<!-- Report Content -->
+<div class="bg-dark-800/40 rounded-2xl border border-dark-600/30 overflow-hidden mb-8">
+    {% if html_content %}
+    <!-- Render HTML Report -->
+    <div id="report-content" class="p-6 lg:p-10 max-w-4xl mx-auto text-gray-300">
+        {{ html_content | safe }}
+    </div>
+    {% else %}
+    <div class="p-12 text-center">
+        {% if report.status == 'generating' %}
+        <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-yellow-500/10 flex items-center justify-center">
+            <i data-lucide="loader-2" class="w-10 h-10 text-yellow-500 animate-spin"></i>
+        </div>
+        <p class="text-xl font-medium text-gray-300 mb-2">报告生成中</p>
+        <p class="text-sm text-gray-500 mb-6">AI 正在分析数据并生成报告，请稍候...</p>
+        <div class="w-64 h-2 bg-dark-700 rounded-full mx-auto overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-cyan-400 to-accent-400 rounded-full animate-pulse"
+                 style="width: 60%"></div>
+        </div>
+        {% elif report.status == 'failed' %}
+        <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-red-500/10 flex items-center justify-center">
+            <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
+        </div>
+        <p class="text-xl font-medium text-gray-300 mb-2">报告生成失败</p>
+        <p class="text-sm text-gray-500 mb-6">生成过程中出现错误，请尝试重新生成</p>
+        <button onclick="regenerateReport('{{ report.id }}')"
+                class="px-6 py-3 bg-cyan-500 hover:bg-cyan-400 rounded-xl transition-all font-medium shadow-lg shadow-cyan-500/20 cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-2"></i>
+            重新生成
+        </button>
+        {% else %}
+        <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-dark-700/50 flex items-center justify-center">
+            <i data-lucide="file-x" class="w-10 h-10 text-gray-500"></i>
+        </div>
+        <p class="text-xl font-medium text-gray-300 mb-2">暂无内容</p>
+        <p class="text-sm text-gray-500">HTML 版本暂不可用，请下载 Markdown 版本</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Related Reports -->
+{% if related_reports %}
+<div class="mt-8">
+    <h3 class="font-semibold mb-4 flex items-center gap-2 text-gray-200">
+        <i data-lucide="git-branch" class="w-5 h-5 text-gray-500"></i>
+        相关报告
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {% for related in related_reports %}
+        <a href="/reports/{{ related.id }}"
+           class="group bg-dark-800/40 rounded-xl p-4 border border-dark-600/30 hover:border-dark-500/50 transition-all cursor-pointer">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center
+                    {% if related.type == 'daily' %}bg-cyan-400/10 text-cyan-400 border border-cyan-400/20
+                    {% elif related.type == 'weekly' %}bg-accent-500/10 text-accent-400 border border-accent-500/20
+                    {% else %}bg-orange-500/10 text-orange-400 border border-orange-500/20{% endif %}">
+                    <i data-lucide="{% if related.type == 'daily' %}calendar{% elif related.type == 'weekly' %}calendar-days{% else %}target{% endif %}"
+                       class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h4 class="font-medium truncate text-sm text-gray-200 group-hover:text-cyan-400 transition-colors">{{ related.title }}</h4>
+                    <p class="text-xs text-gray-500">{{ related.created_at | datetime('%m-%d') }}</p>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Fix report content styling for dark mode
+    document.addEventListener('DOMContentLoaded', function () {
+        const reportContent = document.getElementById('report-content');
+        if (reportContent) {
+            // Add dark mode classes to report elements
+            const headings = reportContent.querySelectorAll('h1, h2, h3, h4, h5, h6');
+            headings.forEach((h, index) => {
+                h.classList.add('text-gray-100', 'font-bold', 'mb-4', 'mt-8', 'tracking-tight');
+                if (index === 0) {
+                    h.classList.add('text-3xl', 'border-b', 'border-dark-600/30', 'pb-4', 'mt-0');
+                } else if (h.tagName === 'H1') {
+                    h.classList.add('text-2xl', 'border-b', 'border-dark-600/30', 'pb-3');
+                } else if (h.tagName === 'H2') {
+                    h.classList.add('text-xl');
+                } else if (h.tagName === 'H3') {
+                    h.classList.add('text-lg');
+                }
+            });
+
+            const paragraphs = reportContent.querySelectorAll('p');
+            paragraphs.forEach(p => {
+                p.classList.add('text-gray-300', 'mb-4', 'leading-relaxed');
+            });
+
+            const links = reportContent.querySelectorAll('a');
+            links.forEach(a => {
+                a.classList.add('text-cyan-400', 'hover:text-blue-300', 'transition-colors', 'cursor-pointer');
+            });
+
+            const tables = reportContent.querySelectorAll('table');
+            tables.forEach(t => {
+                t.classList.add('w-full', 'border-collapse', 'mb-6', 'rounded-lg', 'overflow-hidden', 'border', 'border-dark-600/30');
+            });
+
+            const ths = reportContent.querySelectorAll('th');
+            ths.forEach(th => {
+                th.classList.add('bg-dark-700/50', 'text-gray-200', 'p-3', 'text-left', 'text-sm', 'font-semibold');
+            });
+
+            const tds = reportContent.querySelectorAll('td');
+            tds.forEach(td => {
+                td.classList.add('text-gray-300', 'p-3', 'border-t', 'border-dark-600/30');
+            });
+
+            const lists = reportContent.querySelectorAll('ul, ol');
+            lists.forEach(l => {
+                l.classList.add('text-gray-300', 'ml-6', 'mb-4', 'space-y-2');
+                if (l.tagName === 'UL') l.classList.add('list-disc');
+                if (l.tagName === 'OL') l.classList.add('list-decimal');
+            });
+
+            const listItems = reportContent.querySelectorAll('li');
+            listItems.forEach(li => {
+                li.classList.add('text-gray-300', 'leading-relaxed');
+            });
+
+            const blockquotes = reportContent.querySelectorAll('blockquote');
+            blockquotes.forEach(bq => {
+                bq.classList.add('border-l-4', 'border-cyan-400', 'pl-4', 'py-2', 'text-gray-400', 'italic', 'bg-dark-700/30', 'rounded-r-lg', 'mb-4');
+            });
+
+            const codes = reportContent.querySelectorAll('code:not(pre code)');
+            codes.forEach(code => {
+                code.classList.add('bg-dark-700', 'px-1.5', 'py-0.5', 'rounded', 'text-sm', 'text-blue-300');
+            });
+
+            const pres = reportContent.querySelectorAll('pre');
+            pres.forEach(pre => {
+                pre.classList.add('bg-dark-900', 'p-4', 'rounded-xl', 'overflow-x-auto', 'mb-6', 'border', 'border-dark-600/30');
+            });
+
+            // Style images
+            const images = reportContent.querySelectorAll('img');
+            images.forEach(img => {
+                img.classList.add('max-w-full', 'rounded-xl', 'my-6', 'shadow-lg');
+            });
+
+            // Style horizontal rules
+            const hrs = reportContent.querySelectorAll('hr');
+            hrs.forEach(hr => {
+                hr.classList.add('border-dark-600/30', 'my-8');
+            });
+        }
+    });
+
+    async function regenerateReport(reportId) {
+        showLoading(true);
+        try {
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ report_type: 'weekly' })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                window.dispatchEvent(new CustomEvent('toast', {
+                    detail: { type: 'success', message: '报告重新生成中' }
+                }));
+                setTimeout(() => window.location.reload(), 2000);
+            } else {
+                throw new Error(result.message);
+            }
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('toast', {
+                detail: { type: 'error', message: error.message || '重试失败' }
+            }));
+        } finally {
+            showLoading(false);
+        }
+    }
+</script>
+{% endblock %}

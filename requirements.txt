@@ -1,0 +1,114 @@
+# 情报周报系统 - Python依赖
+# 安装: pip install -r requirements.txt
+
+# ==================== Core ====================
+# 基础框架和工具
+pydantic>=2.5.0,<3.0.0
+python-dotenv>=1.0.0,<2.0.0
+pyyaml>=6.0.1,<7.0.0
+typer>=0.9.0,<1.0.0
+click>=8.1.0,<9.0.0
+
+# 日期时间处理
+python-dateutil>=2.8.2,<3.0.0
+pytz>=2023.3
+
+# 异步支持
+anyio>=4.0.0,<5.0.0
+asyncio>=3.4.3
+
+# ==================== Data ====================
+# 数据库
+sqlalchemy>=2.0.23,<3.0.0
+alembic>=1.12.0,<2.0.0
+
+# 数据处理
+numpy>=1.24.0,<2.0.0
+pandas>=2.0.0,<3.0.0
+
+# 文本处理
+jieba>=0.42.1
+rapidfuzz>=3.9.0,<4.0.0
+regex>=2023.10.3
+
+# ==================== ML ====================
+# 机器学习
+scikit-learn>=1.3.0,<2.0.0
+
+# 文本向量化 (可选，用于KMeans聚类)
+sentence-transformers>=2.2.2,<3.0.0; sys_platform != "darwin" or platform_machine != "arm64"
+
+# ==================== Web ====================
+# Web框架
+fastapi>=0.104.0,<1.0.0
+uvicorn[standard]>=0.24.0,<1.0.0
+starlette>=0.27.0,<1.0.0
+
+# 模板和静态文件
+jinja2>=3.1.2,<4.0.0
+aiofiles>=23.2.0,<24.0.0
+
+# HTTP客户端
+httpx>=0.25.0,<1.0.0
+requests>=2.31.0,<3.0.0
+
+# WebSocket支持
+websockets>=12.0,<13.0
+
+# CORS
+python-multipart>=0.0.6,<1.0.0
+
+# ==================== LLM ====================
+# LLM API客户端
+openai>=1.3.0,<2.0.0
+anthropic>=0.7.0,<1.0.0
+litellm>=1.0.0,<2.0.0
+
+# ==================== Data Sources ====================
+# RSS/Feed解析
+feedparser>=6.0.10,<7.0.0
+
+# 网页内容提取
+trafilatura>=1.6.0,<2.0.0
+
+# ==================== Reports ====================
+# Markdown处理
+markdown>=3.5.0,<4.0.0
+markdownify>=0.11.6,<1.0.0
+
+# HTML处理
+beautifulsoup4>=4.12.0,<5.0.0
+lxml>=4.9.3,<5.0.0
+
+# PDF生成 (可选)
+weasyprint>=60.0,<61.0; sys_platform != "win32"
+
+# ==================== Logging & Monitoring ====================
+# 日志增强
+rich>=13.7.0,<14.0.0
+structlog>=23.2.0,<24.0.0
+python-json-logger>=2.0.7,<3.0.0
+colorlog>=6.8.0,<7.0.0
+socksio>=1.0.0,<2.0.0
+
+# 监控
+psutil>=5.9.0,<6.0.0
+
+# ==================== Security ====================
+# 加密和哈希
+cryptography>=41.0.0,<42.0.0
+bcrypt>=4.1.0,<5.0.0
+
+# ==================== Utils ====================
+# 缓存
+diskcache>=5.6.0,<6.0.0
+
+# 配置管理
+dynaconf>=3.2.0,<4.0.0
+
+# 进度条
+tqdm>=4.66.0,<5.0.0
+
+# 文件处理
+pathspec>=0.11.0,<1.0.0
+watchdog>=3.0.0,<4.0.0

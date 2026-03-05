@@ -1,0 +1,200 @@
+# ============================================
+# 情报周报系统 - Docker Compose 生产环境配置
+# ============================================
+
+name: intel-weekly
+
+services:
+  # 主应用服务
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: intel-weekly:${VERSION:-latest}
+    container_name: intel-weekly-app
+    restart: always
+
+    # 端口映射（生产环境可能使用反向代理）
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+    # 环境变量
+    environment:
+      - APP_ENV=production
+      - INTEL_WEEKLY_CONFIG=/app/configs/app.docker.yaml
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      # API Keys
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - TRENDRADAR_API_KEY=${TRENDRADAR_API_KEY}
+      - TRENDRADAR_API_ENDPOINT=${TRENDRADAR_API_ENDPOINT}
+      # CORS配置
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:8000}
+
+    # 卷映射（只读挂载配置）
+    volumes:
+      # 数据目录持久化（命名卷）
+      - app-data:/app/data
+      # 输出目录
+      - app-output:/app/output
+      # 配置文件只读
+      - ./configs/app.docker.yaml:/app/configs/app.docker.yaml:ro
+      - ./configs/sources.yaml:/app/configs/sources.yaml:ro
+      - ./configs/report_builder.yaml:/app/configs/report_builder.yaml:ro
+      - ./configs/logging.yaml:/app/configs/logging.yaml:ro
+      # 日志目录挂载到主机（便于收集）
+      - /var/log/intel-weekly:/app/data/logs
+
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "/app/scripts/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+    # 严格资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '${CPU_LIMIT:-2.0}'
+          memory: ${MEMORY_LIMIT:-2G}
+        reservations:
+          cpus: '${CPU_RESERVATION:-1.0}'
+          memory: ${MEMORY_RESERVATION:-1G}
+      # 滚动更新配置
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      # 重启策略
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+
+    # 日志配置（生产环境使用日志轮转）
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "10"
+        labels: "service,app"
+        env: "APP_ENV,VERSION"
+
+    # 生产命令（无热重载）
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000"]
+
+    # 安全选项
+    security_opt:
+      - no-new-privileges:true
+
+    # 只读根文件系统（增强安全性）
+    read_only: true
+
+    # 临时文件系统（用于需要写入的临时目录）
+    tmpfs:
+      - /tmp:noexec,nosuid,size=100m
+
+    # 网络
+    networks:
+      - intel-weekly-network
+
+    # 优雅关闭
+    stop_grace_period: 60s
+    stop_signal: SIGTERM
+
+    # 依赖（如果有其他服务）
+    # depends_on:
+    #   - redis
+    #   - db
+
+  # 可选: Nginx反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: intel-weekly-nginx
+    restart: always
+    profiles:
+      - with-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./configs/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./configs/ssl:/etc/nginx/ssl:ro
+      - nginx-cache:/var/cache/nginx
+    depends_on:
+      - app
+    networks:
+      - intel-weekly-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  # 可选: Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: intel-weekly-redis
+    restart: always
+    profiles:
+      - with-redis
+    volumes:
+      - redis-data:/data
+    networks:
+      - intel-weekly-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+# 网络定义
+networks:
+  intel-weekly-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# 命名卷（数据持久化）
+volumes:
+  app-data:
+    driver: local
+  app-output:
+    driver: local
+  nginx-cache:
+    driver: local
+  redis-data:
+    driver: local
+
+# ============================================
+# 生产环境部署说明
+# ============================================
+# 1. 基础部署:
+#    docker-compose -f docker-compose.prod.yml up -d
+#
+# 2. 带Nginx部署:
+#    docker-compose -f docker-compose.prod.yml --profile with-nginx up -d
+#
+# 3. 带Redis缓存部署:
+#    docker-compose -f docker-compose.prod.yml --profile with-redis up -d
+#
+# 4. 完整部署:
+#    docker-compose -f docker-compose.prod.yml --profile with-nginx --profile with-redis up -d
+#
+# 5. 滚动更新:
+#    docker-compose -f docker-compose.prod.yml pull
+#    docker-compose -f docker-compose.prod.yml up -d --no-deps --build app
+#
+# 6. 查看日志:
+#    docker-compose -f docker-compose.prod.yml logs -f app
+#
+# 7. 备份数据:
+#    docker run --rm -v intel-weekly_app-data:/data -v $(pwd):/backup alpine tar czf /backup/data-backup.tar.gz -C /data .
+# ============================================
