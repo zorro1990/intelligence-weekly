@@ -505,3 +505,4 @@ GitHub Actions工作流包含：
 - [x] CI配置支持多Python版本
 - [x] README.md 包含项目简介、功能、安装、使用说明
 - [x] CLAUDE.md 包含架构决策和常见问题
+# 新增功能：优化搜索
