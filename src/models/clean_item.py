@@ -126,7 +126,7 @@ class CleanItem(BaseModel):
     @classmethod
     def validate_status(cls, v: str) -> str:
         """验证状态值合法"""
-        valid_statuses = {"pending", "clustered", "summarized", "failed"}
+        valid_statuses = {"pending", "cleaned", "clustered", "summarized", "failed"}
         if v not in valid_statuses:
             raise ValueError(f"Status must be one of {valid_statuses}")
         return v

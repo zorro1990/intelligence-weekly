@@ -214,7 +214,7 @@ def cluster_command(
         items = storage.get_items_by_timerange(
             start=since_dt,
             end=until_dt,
-            status=ItemStatus.PENDING.value,
+            status=ItemStatus.CLEANED.value,
             limit=10000,
         )
         items = [

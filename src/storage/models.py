@@ -58,6 +58,7 @@ Base = declarative_base()
 class ItemStatus(str, PyEnum):
     """条目处理状态"""
     PENDING = "pending"           # 待处理
+    CLEANED = "cleaned"           # 已清洗
     CLUSTERED = "clustered"       # 已聚类
     SUMMARIZED = "summarized"     # 已摘要
     FAILED = "failed"             # 处理失败

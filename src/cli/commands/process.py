@@ -224,7 +224,7 @@ def process_command(
                         }
                         storage.update_item_status(
                             clean_item.raw_item_uuid,
-                            ItemStatus.PENDING.value,
+                            ItemStatus.CLEANED.value,
                             content_text=clean_item.content_text,
                             quality_score=clean_item.quality_score,
                             category=clean_item.category,
